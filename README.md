@@ -1,4 +1,8 @@
 <p align="center">
+  <strong>🇷🇺 Русский</strong> &nbsp;|&nbsp; <a href="README.en.md"><strong>🇬🇧 English</strong></a>
+</p>
+
+<p align="center">
   <a href="#-демонстрация">
     <img src="CineScore-film-cover.png" alt="CineScore AI — Нажмите, чтобы смотреть демонстрацию" width="100%" />
   </a>
