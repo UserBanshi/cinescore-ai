@@ -19,6 +19,10 @@
   <a href="#-demo">
     <img src="https://img.shields.io/badge/▶_Watch_Demo-CineScore--film.mp4-7C3AED?style=for-the-badge" alt="Watch Demo" />
   </a>
+  &nbsp;
+  <a href="https://marozby.top/">
+    <img src="https://img.shields.io/badge/Website-marozby.top-0EA5E9?style=for-the-badge" alt="Website marozby.top" />
+  </a>
 </p>
 
 <p align="center">
@@ -35,7 +39,8 @@
   <a href="#-styles--composition">Styles</a> ·
   <a href="#-organic-audio-rendering">Audio Rendering</a> ·
   <a href="#-mixing-qa--critic">QA & Critic</a> ·
-  <a href="#-web-ui--export">Export</a>
+  <a href="#-web-ui--export">Export</a> ·
+  <a href="https://marozby.top/">Website</a>
 </p>
 
 ---
@@ -157,5 +162,5 @@ An alternative direct **`FL64.exe`** rendering mode is also available (`CINESCOR
 ---
 
 <p align="center">
-  <sub>CineScore AI · Demo repository (documentation and video only, no source code)</sub>
+  <sub>CineScore AI · Demo repository (documentation and video only, no source code) · <a href="https://marozby.top/">marozby.top</a></sub>
 </p>
