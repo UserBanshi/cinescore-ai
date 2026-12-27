@@ -1,5 +1,7 @@
 <p align="center">
-  <img src="assets/CineScore-film-cover.png" alt="CineScore AI — Создайте саундтрек для своего видео" width="100%" />
+  <a href="CineScore-film.mp4">
+    <img src="CineScore-film-cover.png" alt="CineScore AI — Нажмите, чтобы смотреть демонстрацию" width="100%" />
+  </a>
 </p>
 
 <h1 align="center">CineScore AI</h1>
@@ -7,6 +9,12 @@
 <p align="center">
   <strong>Локальная веб-студия для автоматического создания живого кинематографичного саундтрека под видео</strong><br/>
   Сцены из фильмов · Трейлеры · Геймплей · Экспорт видео, MP3/WAV и редактируемого проекта FL Studio
+</p>
+
+<p align="center">
+  <a href="CineScore-film.mp4">
+    <img src="https://img.shields.io/badge/▶_Смотреть_демо-CineScore--film.mp4-7C3AED?style=for-the-badge" alt="Смотреть демо" />
+  </a>
 </p>
 
 <p align="center">
@@ -22,25 +30,30 @@
   <a href="#-как-работает-пайплайн">Пайплайн</a> ·
   <a href="#-стили-и-композиция">Стили</a> ·
   <a href="#-живой-аудиорендер">Аудиорендер</a> ·
-  <a href="#-веб-интерфейс-и-экспорт">Экспорт</a> ·
-  <a href="#-структура-проекта">Структура</a>
+  <a href="#-сведение-qa-и-критик">QA и критик</a> ·
+  <a href="#-веб-интерфейс-и-экспорт">Экспорт</a>
 </p>
 
 ---
 
 > [!NOTE]
-> В этом репозитории размещены **только описание архитектуры и демонстрационное видео**. Исходные файлы проекта не публикуются.
+> В этом репозитории размещены **только описание работы и демонстрационное видео**. Исходные файлы проекта не публикуются.
 
 ---
 
 ## 🎬 Демонстрация
 
-Посмотрите **CineScore-film.mp4** — демонстрацию работы студии и итогового звучания:
+Нажмите на обложку или кнопку ниже, чтобы открыть **CineScore-film.mp4**:
 
-https://github.com/UserBanshi/cinescore-ai/raw/main/outputs/CineScore-film.mp4
-
-> Если плеер выше не загрузился в вашем браузере, откройте или скачайте файл напрямую:
-> **[`outputs/CineScore-film.mp4`](outputs/CineScore-film.mp4)**
+<p align="center">
+  <a href="https://github.com/UserBanshi/cinescore-ai/blob/main/CineScore-film.mp4">
+    <img src="https://img.shields.io/badge/Открыть_видео-CineScore--film.mp4_(17.4_MB)-4F46E5?style=for-the-badge" alt="Открыть видео" />
+  </a>
+  &nbsp;
+  <a href="https://github.com/UserBanshi/cinescore-ai/raw/main/CineScore-film.mp4">
+    <img src="https://img.shields.io/badge/Скачать-MP4-1E293B?style=for-the-badge" alt="Скачать MP4" />
+  </a>
+</p>
 
 ---
 
@@ -48,14 +61,14 @@ https://github.com/UserBanshi/cinescore-ai/raw/main/outputs/CineScore-film.mp4
 
 CineScore AI превращает любую видеосцену в многодорожечный саундтрек, синхронизированный с монтажом, движением камеры, паузами и речью.
 
-```mermaid
-flowchart LR
-    A["Видео\nзагрузка / обрезка"] --> B["4-слойный анализ\nVisual · Kinetic\nAcoustic · Semantic"]
-    B --> C["Композиция\nCloud DSL / Local\norganic_composer"]
-    C --> D["Живой рендер\nFL Studio мультисэмплы\n+ pedalboard DSP"]
-    D --> E["Сведение, QA\nи критик\nLUFS · True Peak · дакинг"]
-    E --> F["Экспорт\nMP4 · WAV/MP3\nFLP · MIDI · presets.zip"]
-```
+| Шаг | Этап | Результат |
+| :---: | :--- | :--- |
+| **1** | **Загрузка и обрезка сцены** | Выбор ролика, лента кадров, lossless-копирование или быстрая нарезка |
+| **2** | **4-слойный анализ видео** | `Visual` · `Kinetic` · `Acoustic` · `Semantic` (с локальным фолбэком) |
+| **3** | **Композиция** | Облачный LLM-скрипт на DSL или локальный `organic_composer` (6 стилей) |
+| **4** | **Живой аудиорендер** | Мультисэмплы FL Studio + студийная цепочка `pedalboard` |
+| **5** | **Сведение, QA и критик** | Синхронизация, дакинг под речь, LUFS / True Peak, графики и оценка |
+| **6** | **Экспорт** | Готовое видео `MP4`, `WAV / MP3`, `FLP`, `MIDI Type 1`, `presets.zip` |
 
 ### 1. Загрузка и обрезка сцены (`video_utils.py`)
 - Выбор ролика из библиотеки или загрузка собственного файла.
@@ -140,25 +153,6 @@ flowchart LR
 | `presets.zip` | Архив пресетов для инструментов |
 | `alignment_chart.png` | График синхронизации музыки с динамикой сцены |
 | `spectrogram.png` | Спектрограмма итогового аудио |
-
----
-
-## 🗂 Структура проекта
-
-```text
-cine_score_ai/
-├── backend/
-│   ├── app.py             # FastAPI сервер и SSE-стриминг этапов
-│   ├── config.py          # Конфигурация рендера и окружения
-│   ├── analyzers/         # 4-слойный анализ видео и video_utils.py
-│   ├── ai/                # LLM-оркестрация, composer и critic
-│   └── music/             # DSL, organic_composer, organic_renderer, flp_engine, audio_qa
-├── frontend/
-│   ├── index.html         # Интерфейс веб-студии и кино-плеер
-│   ├── app.js             # Логика генерации, SSE и A/B/Mix аудиоконтроля
-│   └── styles.css         # Тёмная тема (Onest + IBM Plex Mono)
-└── runs/                  # Загрузки, кэш, история генераций и артефакты
-```
 
 ---
 
