@@ -19,6 +19,10 @@
   <a href="#-демонстрация">
     <img src="https://img.shields.io/badge/▶_Смотреть_демо-CineScore--film.mp4-7C3AED?style=for-the-badge" alt="Смотреть демо" />
   </a>
+  &nbsp;
+  <a href="https://marozby.top/">
+    <img src="https://img.shields.io/badge/Сайт-marozby.top-0EA5E9?style=for-the-badge" alt="Сайт marozby.top" />
+  </a>
 </p>
 
 <p align="center">
@@ -35,7 +39,8 @@
   <a href="#-стили-и-композиция">Стили</a> ·
   <a href="#-живой-аудиорендер">Аудиорендер</a> ·
   <a href="#-сведение-qa-и-критик">QA и критик</a> ·
-  <a href="#-веб-интерфейс-и-экспорт">Экспорт</a>
+  <a href="#-веб-интерфейс-и-экспорт">Экспорт</a> ·
+  <a href="https://marozby.top/">Сайт</a>
 </p>
 
 ---
@@ -165,5 +170,5 @@ CineScore AI превращает любую видеосцену в много�
 ---
 
 <p align="center">
-  <sub>CineScore AI · Демо-репозиторий (документация и видео без исходного кода)</sub>
+  <sub>CineScore AI · Демо-репозиторий (документация и видео без исходного кода) · <a href="https://marozby.top/">marozby.top</a></sub>
 </p>
