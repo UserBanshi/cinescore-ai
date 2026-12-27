@@ -1,5 +1,5 @@
 <p align="center">
-  <a href="CineScore-film.mp4">
+  <a href="#-демонстрация">
     <img src="CineScore-film-cover.png" alt="CineScore AI — Нажмите, чтобы смотреть демонстрацию" width="100%" />
   </a>
 </p>
@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="CineScore-film.mp4">
+  <a href="#-демонстрация">
     <img src="https://img.shields.io/badge/▶_Смотреть_демо-CineScore--film.mp4-7C3AED?style=for-the-badge" alt="Смотреть демо" />
   </a>
 </p>
@@ -42,6 +42,10 @@
 ---
 
 ## 🎬 Демонстрация
+
+
+https://github.com/user-attachments/assets/1873ba38-7b65-4e83-9ce1-03122585e256
+
 
 Нажмите на обложку или кнопку ниже, чтобы открыть **CineScore-film.mp4**:
 
