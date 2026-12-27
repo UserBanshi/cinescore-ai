@@ -1,0 +1,4 @@
+# Кинофрагменты для проверки CineScore AI
+
+- `film_sintel_dragon.mp4` — **Sintel**, 00:20,5–00:35,5 официального трейлера. © Blender Foundation | durian.blender.org. Лицензия CC BY 3.0. Вырезан фрагмент, исходная звуковая дорожка удалена. [Страница проекта](https://durian.blender.org/download/) · [Трейлер](https://media.w3.org/2010/05/sintel/trailer.mp4) · [Лицензия](https://creativecommons.org/licenses/by/3.0/).
+- `film_bunny_meadow.mp4` — **Big Buck Bunny**, 01:42–02:00 версии Adafruit. © 2008 Blender Foundation | www.bigbuckbunny.org. Лицензия CC BY 3.0. Вырезан фрагмент, исходная звуковая дорожка удалена. [Страница проекта](https://peach.blender.org/download/) · [Версия Adafruit](https://adafruit-download.s3.amazonaws.com/bigbuckbunny320p.mp4) · [Лицензия](https://creativecommons.org/licenses/by/3.0/).

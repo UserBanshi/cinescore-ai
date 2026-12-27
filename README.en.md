@@ -40,13 +40,14 @@
   <a href="#-organic-audio-rendering">Audio Rendering</a> ·
   <a href="#-mixing-qa--critic">QA & Critic</a> ·
   <a href="#-web-ui--export">Export</a> ·
+  <a href="#-quick-start">Quick Start</a> ·
   <a href="https://marozby.top/">Website</a>
 </p>
 
 ---
 
 > [!NOTE]
-> This repository contains **only the project overview and demo video**. Source code is not published here.
+> **Full source code included** — FastAPI backend, vanilla web frontend, 4-layer video analyzer, organic composer, and renderer. Copy `.env.example` → `.env` to configure your LLM providers and optional FL Studio path.
 
 ---
 
@@ -161,6 +162,41 @@ An alternative direct **`FL64.exe`** rendering mode is also available (`CINESCOR
 
 ---
 
+## 🚀 Quick Start
+
+```bash
+git clone https://github.com/UserBanshi/cinescore-ai.git
+cd cinescore-ai
+python -m venv .venv
+source .venv/bin/activate  # Windows: .venv\Scripts\activate
+pip install -r requirements-server.txt
+cp .env.example .env       # Windows: copy .env.example .env
+uvicorn backend.app:app --host 127.0.0.1 --port 8765
+```
+
+Open `http://127.0.0.1:8765` (with `SERVE_FRONTEND=1` in `.env`).
+
+### Repository Structure
+
+```text
+├── backend/
+│   ├── app.py               # FastAPI + SSE server
+│   ├── config.py            # Model profiles and paths (FL Studio, .env)
+│   ├── llm_client.py        # OpenRouter / NVIDIA NIM client
+│   ├── supabase_store.py    # Optional Supabase persistence
+│   ├── analyzers/           # 4-layer video analysis (Visual/Kinetic/Acoustic/Semantic)
+│   ├── ai/                  # Orchestrator, composer, critic, and prompts
+│   └── music/               # DSL, organic_composer, organic_renderer, flp_engine, audio_qa
+├── frontend/                # Vanilla HTML / CSS / JS web studio
+├── samples/                 # CC BY 3.0 sample clips (Sintel, Big Buck Bunny)
+├── tools/                   # Preset audit, benchmark suite, and smoke test
+├── .env.example             # Environment variable template
+├── requirements.txt
+└── requirements-server.txt
+```
+
+---
+
 <p align="center">
-  <sub>CineScore AI · Demo repository (documentation and video only, no source code) · <a href="https://marozby.top/">marozby.top</a></sub>
+  <sub>CineScore AI · <a href="https://marozby.top/">marozby.top</a></sub>
 </p>

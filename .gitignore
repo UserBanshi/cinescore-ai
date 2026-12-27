@@ -1,4 +1,29 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+
+# Runtime outputs & uploads
+runs/
+*.wav
+*.mp3
+*.flp
+*.fst
+*.mid
+*.zip
+
+# OS / editors
 .DS_Store
 Thumbs.db
 desktop.ini
 *.tmp
+.vscode/
+.idea/

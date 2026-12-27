@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+
+<html lang="ru">
+<head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CineScore — Студия саундтреков</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&amp;family=Onest:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="/favicon.svg?v=cs1" rel="icon" type="image/svg+xml"/>
+<link href="/favicon.ico?v=cs1" rel="icon" sizes="any"/>
+<link href="/static/styles.css?v=lb2" rel="stylesheet"/>
+<link href="/static/studio.css?v=3" rel="stylesheet"/></head>
+<body class="home">
+<section aria-labelledby="home-title" class="lb" data-lb="">
+<canvas aria-hidden="true"></canvas>
+<div aria-hidden="true" class="lb-fallback" hidden=""></div>
+<header class="lb-bar">
+<div class="lb-logo"><svg aria-hidden="true" fill="none" height="36" viewBox="0 0 38 36" width="38">
+<path d="M2 15v6m6-11v16m6-22v28m6-24v20m6-16v12m6-15v18" stroke="currentColor" stroke-linecap="round" stroke-width="3.2"></path>
+</svg>CineScore</div>
+<nav aria-label="Главное меню">
+<a href="#example" id="lbExample">Пример</a>
+<a href="#history" id="lbHistory">История</a>
+<a href="#settings" id="lbSettings">Настройки</a>
+</nav>
+<button class="lb-open" id="lbStudio">Открыть студию <span aria-hidden="true">↗</span></button>
+</header>
+<div class="lb-bottom">
+<div><div class="lb-kicker">Студия саундтреков</div>
+<h1 id="home-title">Музыка для<br/>вашего видео</h1>
+</div>
+<div class="lb-info">
+<p>Загрузите ролик. CineScore напишет музыку под ритм монтажа и расставит акценты в ключевых сценах.</p>
+<div class="lb-actions">
+<button id="lbUpload"><svg aria-hidden="true" fill="none" height="18" stroke="currentColor" stroke-width="1.6" viewBox="0 0 20 20" width="18"><path d="M10 14V2M5 7l5-5 5 5M2 12v6h16v-6"></path></svg>Загрузить видео</button>
+<button id="lbListen">Слушать пример</button>
+</div>
+</div>
+</div>
+</section>
+<!-- Compact Studio Top Bar -->
+<header class="topbar" role="banner">
+<div class="topbar__left">
+<button aria-label="CineScore — на главную" class="brand" id="brandHomeBtn" title="На главную" type="button"><svg aria-hidden="true" fill="none" height="36" viewBox="0 0 38 36" width="38">
+<path d="M2 15v6m6-11v16m6-22v28m6-24v20m6-16v12m6-15v18" stroke="currentColor" stroke-linecap="round" stroke-width="3.2"></path>
+</svg>CineScore</button>
+</div>
+<nav aria-label="Разделы студии" class="mode-tabs" role="tablist">
+<button aria-controls="panelSetup" aria-selected="true" class="mode-tab active" data-tab="setup" id="tabBtnSetup" role="tab" type="button"><span aria-hidden="true" class="phase">01</span>Студия</button>
+<button aria-controls="panelAnalysis" aria-selected="false" class="mode-tab" data-tab="analysis" id="tabBtnAnalysis" role="tab" type="button"><span aria-hidden="true" class="phase">02</span>
+<span aria-hidden="true" class="tab-dot hidden" id="analysisLiveDot"></span>
+        Анализ
+        <span class="tab-badge hidden" id="analysisTabBadge"></span>
+</button>
+<button aria-controls="panelResults" aria-selected="false" class="mode-tab" data-tab="results" id="tabBtnResults" role="tab" type="button"><span aria-hidden="true" class="phase">03</span>
+        Результат
+        <span class="tab-badge hidden" id="resultsTabBadge"></span>
+</button>
+</nav>
+<div class="topbar__right">
+<button aria-expanded="false" aria-haspopup="dialog" aria-label="История" class="top-btn" id="historyBtn" type="button">
+<svg aria-hidden="true" fill="none" height="15" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" viewBox="0 0 24 24" width="15">
+<path d="M3 12a9 9 0 1 0 3-6.7L3 8"></path>
+<path d="M3 3v5h5"></path>
+<path d="M12 7v5l3 2"></path>
+</svg>
+<span class="top-btn__label">История</span>
+<span class="count-pill tabular" id="historyCount">0</span>
+</button>
+<button aria-haspopup="dialog" aria-label="Настройки студии" class="top-btn top-btn--provider" id="openSettingsBtn" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0"></path></svg>
+<span aria-hidden="true" class="status-dot" id="apiKeyDot"></span>
+<span class="sr-only" id="apiKeyStatusText">Настройки</span>
+</button>
+</div>
+</header>
+<!-- Main Workspace Shell -->
+<div class="workspace">
+<!-- Left Sticky Control Rail -->
+
+<!-- Right Stage Area (Tabbed Views) -->
+<main class="stage" id="stageMain">
+<!-- TAB 1: SETUP & TRIMMER -->
+<section aria-labelledby="tabBtnSetup" class="tab-panel" id="panelSetup" role="tabpanel">
+
+
+<!-- Cinema Preview Player -->
+
+<!-- Unified Transport & Filmstrip Trimmer -->
+
+<!-- Recent Runs Strip (Eliminates Empty Void) -->
+
+<div class="editor"><div class="stage-head">
+<div class="clip-heading">
+<h2 class="headline">Сцена</h2><span class="stage-title" id="setupClipTitle">Видео не выбрано</span>
+<span class="stage-subtitle tabular" id="sourceVideoMeta">Загрузите видео или выберите из библиотеки</span>
+</div>
+<div class="stage-head__actions" id="setupQuickActions"><button class="pill" id="libraryBtn" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M3 5h7l2 2h9v13H3zM3 10h18"></path></svg>Библиотека</button><button class="pill" id="uploadTriggerBtn" type="button">
+<svg aria-hidden="true" fill="none" height="13" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" viewBox="0 0 24 24" width="13">
+<path d="M12 16V4M7 9l5-5 5 5M4 20h16"></path>
+</svg>
+              Загрузить
+            </button><input accept=".mp4,.mov,.webm,.mkv,.avi" class="sr-only" id="videoUploadInput" tabindex="-1" type="file"/></div>
+</div><div class="callout callout--info hidden" id="sourceMismatchNotice"></div><div class="player-frame">
+<video aria-label="Предпросмотр сцены" id="sourceVideo" muted="" playsinline="" preload="metadata"></video>
+<div class="player-empty hidden" id="sourceVideoEmpty">Выберите видеоклип для предпросмотра</div>
+<div class="drop-strip" id="dropZone">Отпустите файл, чтобы загрузить видео</div></div><div class="timeline-card">
+<div class="transport">
+<div class="transport__left"><button aria-label="К началу отрезка" class="ghost-btn ghost-btn--sm" id="jumpStartBtn" title="В начало отрезка" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M5 5v14M19 5 8 12l11 7Z"></path></svg></button>
+<div class="transport__right tabular">
+<span class="timecode-current" id="playheadReadout">0.00 с</span>
+<span class="timecode-sep">/</span>
+<span class="timecode-total" id="totalDurReadout">0.00 с</span>
+</div><button aria-label="Воспроизвести отрезок" class="transport-play" id="playSegmentBtn" type="button">
+<svg aria-hidden="true" fill="currentColor" height="14" id="playIcon" viewBox="0 0 24 24" width="14">
+<polygon points="6 4 20 12 6 20 6 4"></polygon>
+</svg>
+<span class="sr-only" id="playBtnText">Воспроизвести отрезок</span>
+</button>
+
+
+</div>
+
+<label class="toggle-row toggle-row--compact" for="loopPreviewChk">
+<input checked="" class="toggle-input" id="loopPreviewChk" type="checkbox"/>
+<span aria-hidden="true" class="toggle-track"><span class="toggle-thumb"></span></span>
+<span class="toggle-text">Повтор</span>
+</label></div>
+<div aria-label="Выбор отрезка видео" class="trimmer" id="timelineTrack" role="group">
+<div class="trimmer__strip" id="filmstrip"></div>
+<div class="trimmer__mask trimmer__mask--left" id="maskLeft"></div>
+<div class="trimmer__mask trimmer__mask--right" id="maskRight"></div>
+<div class="trimmer__selection" id="rangeSelection"></div>
+<div class="trimmer__playhead" id="playheadLine"></div>
+<div class="trimmer__tooltip tabular hidden" id="trimmerTooltip">0.00 с</div>
+<button aria-label="Начало отрезка" class="trimmer__handle trimmer__handle--start" id="handleStart" type="button"></button>
+<button aria-label="Конец отрезка" class="trimmer__handle trimmer__handle--end" id="handleEnd" type="button"></button>
+</div>
+<div class="trimmer__scale tabular">
+<span id="scaleStartLabel">0.0 с</span>
+<span class="trimmer__hint">Перетащите края, чтобы выбрать отрезок</span>
+<span id="scaleEndLabel">0.0 с</span>
+</div>
+<section class="range-box">
+<div class="rail-section__head">
+<h2 class="rail-title">Отрезок</h2>
+<span class="meta-pill tabular" id="segmentLenBadge">10.0 с</span>
+</div>
+<div class="form-row-2">
+<div class="field">
+<label for="startSecInput">Начало, с</label>
+<input class="input tabular" id="startSecInput" min="0" step="0.1" type="number" value="0.0"/>
+</div>
+<div class="field">
+<label for="endSecInput">Конец, с</label>
+<input class="input tabular" id="endSecInput" min="0.5" step="0.1" type="number" value="10.0"/>
+</div>
+</div>
+<button class="pill" id="whole" type="button">Весь ролик</button></section></div></div><aside aria-label="Параметры генерации" class="rail" id="controlRail">
+<div class="rail__scroll">
+<!-- Source Videos -->
+
+<!-- Segment Range -->
+
+<!-- Sound Direction -->
+<section class="rail-section">
+<div class="rail-section__head">
+<h2 class="headline">Саундтрек</h2>
+<svg aria-hidden="true" class="ribbons" viewBox="0 0 200 66"><defs><lineargradient id="spectral"><stop stop-color="#7464ff" stop-opacity="0"></stop><stop offset=".38" stop-color="#8665ff"></stop><stop offset=".7" stop-color="#aadfff"></stop><stop offset="1" stop-color="#9792ff" stop-opacity=".1"></stop></lineargradient></defs><path d="M0 38.0 C 42 38, 54 1, 94 26.0 S 153 69, 200 14.0" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 37.4 C 42 36, 54 4, 94 26.5 S 153 66, 200 14.4" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 36.7 C 42 34, 54 7, 94 27.0 S 153 63, 200 14.8" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 36.0 C 42 32, 54 10, 94 27.5 S 153 60, 200 15.2" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 35.4 C 42 30, 54 13, 94 28.0 S 153 57, 200 15.6" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 34.8 C 42 28, 54 16, 94 28.5 S 153 54, 200 16.0" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 34.1 C 42 26, 54 19, 94 29.0 S 153 51, 200 16.4" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 33.5 C 42 24, 54 22, 94 29.5 S 153 48, 200 16.8" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 32.8 C 42 22, 54 25, 94 30.0 S 153 45, 200 17.2" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 32.1 C 42 20, 54 28, 94 30.5 S 153 42, 200 17.6" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 31.5 C 42 18, 54 31, 94 31.0 S 153 39, 200 18.0" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 30.9 C 42 16, 54 34, 94 31.5 S 153 36, 200 18.4" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 30.2 C 42 14, 54 37, 94 32.0 S 153 33, 200 18.8" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 29.5 C 42 12, 54 40, 94 32.5 S 153 30, 200 19.2" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 28.9 C 42 10, 54 43, 94 33.0 S 153 27, 200 19.6" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 28.2 C 42 8, 54 46, 94 33.5 S 153 24, 200 20.0" fill="none" stroke="url(#spectral)" stroke-width=".9"></path><path d="M0 27.6 C 42 6, 54 49, 94 34.0 S 153 21, 200 20.4" fill="none" stroke="url(#spectral)" stroke-width=".9"></path></svg></div>
+<div class="field">
+<span class="field-label" id="styleLabel">Характер музыки</span>
+<select class="input" hidden="" id="stylePresetSelect">
+<option selected="" value="auto">Автоматически по сцене</option>
+<option value="bass_to_strings_elegy">Басы → грустные струнные (HBO)</option>
+<option value="tlou_guitar_cello">Гитара 6/8 и виолончель (драма)</option>
+<option value="sicario_minimal_dread">Минимализм, тишина и дроун (саспенс)</option>
+<option value="noir_piano_rain">Камерное пианино и струнные (нуар)</option>
+<option value="tense_pulse_percussion">Приглушённый пульс и перкуссия</option>
+<option value="ambient_cinematic">Эмбиент: хор, струнные, редкие ноты</option>
+</select><div aria-labelledby="styleLabel" class="styles" role="group"><button aria-pressed="true" data-hint="CineScore выберет инструменты и ритм по видео и описанию." data-style="auto" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M4 9V4h5M15 4h5v5M4 15v5h5M15 20h5v-5M9 12h6M12 9v6"></path></svg>По сцене</button><button aria-pressed="false" data-hint="Напряжённые низкие басы → строгие струнные → грусть." data-style="bass_to_strings_elegy" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M3 16c4 0 5-8 9-8s5 8 9 8"></path></svg>Бас → струны</button><button aria-pressed="false" data-hint="Гитара в размере 6/8 и виолончель." data-style="tlou_guitar_cello" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M7 18V5h14v10M7 8h14M7 18a3 2 0 1 1-6 0 3 2 0 1 1 6 0M21 15a3 2 0 1 1-6 0 3 2 0 1 1 6 0"></path></svg>Драма</button><button aria-pressed="false" data-hint="Долгие низкие ноты и паузы." data-style="sicario_minimal_dread" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M2 12h4l3-8 5 16 3-8h5"></path></svg>Саспенс</button><button aria-pressed="false" data-hint="Камерное пианино и струнные." data-style="noir_piano_rain" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M3 4h18v16H3zM9 4v16M15 4v16M7 5v8h3V5m4 0v8h3V5"></path></svg>Нуар</button><button aria-pressed="false" data-hint="Приглушённый ритм и перкуссия." data-style="tense_pulse_percussion" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M3 10v4M7 5v14M12 8v8M17 3v18M21 10v4"></path></svg>Пульс</button><button aria-pressed="false" data-hint="Хор, струнные и редкие отдельные ноты." data-style="ambient_cinematic" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M2 8q5-5 10 0t10 0M2 13q5-5 10 0t10 0M2 18q5-5 10 0t10 0"></path></svg>Эмбиент</button></div><p aria-live="polite" id="styleHint"></p>
+</div>
+<div class="field">
+<span class="field-label" id="densityLabel">Плотность аранжировки</span>
+<div aria-labelledby="densityLabel" class="segmented" id="densitySegmented" role="radiogroup">
+<button aria-checked="true" class="segmented__btn active" data-value="minimal" role="radio" type="button">Лёгкая</button>
+<button aria-checked="false" class="segmented__btn" data-value="balanced" role="radio" type="button">Средняя</button>
+<button aria-checked="false" class="segmented__btn" data-value="full" role="radio" type="button">Плотная</button>
+</div>
+<select aria-hidden="true" class="sr-only" id="densitySelect" tabindex="-1">
+<option selected="" value="minimal">Минимум</option>
+<option value="balanced">Средняя</option>
+<option value="full">Плотная</option>
+</select>
+</div>
+
+
+<div class="field">
+<label for="directorNoteInput">Пожелания к музыке</label>
+<textarea class="input input--textarea" id="directorNoteInput" placeholder="Например, начните с тишины и добавьте струны на смене кадра." rows="2"></textarea>
+</div>
+
+<details><summary>Дополнительные настройки</summary><div class="field">
+<label for="leadVoiceSelect">Ведущий инструмент</label>
+<select class="input" id="leadVoiceSelect">
+<option selected="" value="auto">Автовыбор</option>
+<option value="cello">Виолончель</option>
+<option value="guitar">Гитара</option>
+<option value="piano">Пианино</option>
+<option value="choir">Хор</option>
+</select>
+</div>
+<div class="form-row-2">
+<div class="field">
+<label for="bpmOverrideInput">Темп, BPM</label>
+<input class="input tabular" id="bpmOverrideInput" max="160" min="0" step="1" title="0 — подобрать автоматически" type="number" value="0"/>
+<span class="field-hint">0 — автоподбор</span>
+</div>
+<div class="field">
+<label for="maxRoundsSelect" id="maxRoundsLabel">Проходы критика</label>
+<select class="input" id="maxRoundsSelect">
+<option value="1">1 проход</option>
+<option value="2">2 прохода</option>
+<option selected="" value="3">3 прохода</option>
+<option value="4">4 прохода</option>
+</select>
+<span class="field-hint" id="maxRoundsHint">Баланс качества</span>
+</div>
+</div>
+<div class="toggle-group">
+<label class="toggle-row" for="keepSourceAudioChk">
+<input class="toggle-input" id="keepSourceAudioChk" type="checkbox"/>
+<span aria-hidden="true" class="toggle-track"><span class="toggle-thumb"></span></span>
+<span class="toggle-text">Оставить оригинальный звук</span>
+</label>
+<label class="toggle-row" for="seamlessLoopChk">
+<input class="toggle-input" id="seamlessLoopChk" type="checkbox"/>
+<span aria-hidden="true" class="toggle-track"><span class="toggle-thumb"></span></span>
+<span class="toggle-text">Бесшовный цикл для игры</span>
+</label>
+</div></details></section>
+</div>
+<!-- Always-visible pinned action bar -->
+<div class="rail__footer">
+<div class="rail-summary tabular" id="railSummaryText">Выберите видеоклип</div>
+<button class="btn-primary" id="startScoringBtn" type="button">
+<svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M2 10v4m5-8v12m5-15v18m5-15v12m5-8v4"></path></svg>
+<span id="startScoringLabel">Создать саундтрек</span>
+</button>
+</div>
+</aside><section class="recent-section" id="recentRunsSection">
+<div class="section-bar">
+<h2 class="section-heading">Недавние проекты</h2>
+<button class="link-btn" id="openHistoryFromRecentBtn" type="button">Вся история</button>
+</div>
+<div class="recent-list" id="recentRunsList"></div>
+</section></section>
+<!-- TAB 2: ANALYSIS & PIPELINE -->
+<section aria-labelledby="tabBtnAnalysis" class="tab-panel hidden" id="panelAnalysis" role="tabpanel">
+<div class="empty-stage" id="analysisEmptyState">
+<div class="empty-stage__title">Нет активного анализа</div>
+<p class="empty-stage__text">Выберите видео в студии и нажмите «Создать саундтрек». Здесь появятся этапы работы и ключевые кадры.</p>
+<div class="empty-stage__actions">
+<button class="btn-secondary" id="emptyAnalysisToSetup" type="button">Открыть студию</button>
+<button class="ghost-btn" id="emptyAnalysisOpenHistory" type="button">Открыть историю</button>
+</div>
+</div>
+<div class="hidden" id="analysisContent">
+<div class="stage-head">
+<div>
+<div class="title-with-badge">
+<h2 class="headline">Анализ сцены</h2><span class="stage-title" id="analysisTitle">Разбор сцены</span>
+<span class="status-badge" id="analysisStatusBadge" role="status">—</span>
+</div>
+<p class="stage-subtitle tabular" id="analysisSubtitle">—</p>
+</div>
+<details class="job-info"><summary>Данные запуска</summary><div class="stage-head__meta">
+<span class="meta-chip tabular" id="jobCostBadge">$0.0000</span>
+<button class="meta-chip meta-chip--btn tabular" id="copyJobIdBtn" title="Скопировать ID запуска" type="button">
+<span id="jobIdBadge">—</span>
+<svg aria-hidden="true" fill="none" height="12" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" width="12">
+<rect height="13" rx="2" width="13" x="9" y="9"></rect>
+<path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+</svg>
+</button>
+</div></details>
+</div>
+<!-- Clear Error Alert (shown for failed or partially failed runs) -->
+<div class="callout callout--error hidden" id="jobErrorBanner" role="alert">
+<div class="callout__head">
+<div>
+<strong id="jobErrorTitle">Ошибка выполнения</strong>
+<p id="jobErrorDesc"></p>
+</div>
+<div class="callout__actions">
+<button class="btn-secondary btn-sm hidden" id="jobErrorSettingsBtn" type="button">Открыть настройки</button>
+<button class="btn-secondary btn-sm hidden" id="jobErrorViewTakesBtn" type="button">К сохранённому дублю</button>
+</div>
+</div>
+<details class="callout__details" id="jobErrorDetailsWrap">
+<summary>Технические детали</summary>
+<pre class="code-box mono" id="jobErrorRaw"></pre>
+</details>
+</div>
+<!-- Horizontal 6-Step Pipeline Stepper -->
+<ol aria-label="Этапы генерации" class="stepper" id="stageRail">
+<li class="stepper__item" data-stage="analysis">
+<span class="stepper__num">1</span>
+<span class="stepper__label">Видео</span>
+</li>
+<li class="stepper__item" data-stage="semantic">
+<span class="stepper__num">2</span>
+<span class="stepper__label">Сцены</span>
+</li>
+<li class="stepper__item" data-stage="compose">
+<span class="stepper__num">3</span>
+<span class="stepper__label">Музыка</span>
+</li>
+<li class="stepper__item" data-stage="fl_render">
+<span class="stepper__num">4</span>
+<span class="stepper__label">Запись</span>
+</li>
+<li class="stepper__item" data-stage="critic">
+<span class="stepper__num">5</span>
+<span class="stepper__label">Проверка</span>
+</li>
+<li class="stepper__item" data-stage="completed">
+<span class="stepper__num">6</span>
+<span class="stepper__label">Мастеринг</span>
+</li>
+</ol><p aria-live="polite" id="stageNote"></p>
+<!-- Telemetry Dashboard -->
+<div class="hidden" id="telemetryDashboard"><div class="analysis-split">
+<div class="panel-surface" id="directorSummaryCard"></div>
+<div class="panel-surface">
+<div class="surface-head">
+<h2 class="section-heading">Ключевые кадры</h2>
+<span class="muted-inline" id="keyframesCountLabel"></span>
+</div>
+<div class="storyboard" id="keyframesGrid"></div>
+</div>
+</div>
+<!-- Hairline Metric Strip (no chunky card grid) -->
+<div class="metrics-strip" id="telemetryKpis"></div>
+<!-- Synchronized HiDPI Chart -->
+<div class="panel-surface">
+<div class="surface-head">
+<h2 class="section-heading">Динамика сцены во времени</h2>
+<div class="chart-legend">
+<span class="legend-item"><i style="--sw:#adbcff"></i>Напряжение</span>
+<span class="legend-item"><i style="--sw:#6ca8dc"></i>Движение кадра</span>
+<span class="legend-item"><i style="--sw:#dc6860"></i>Стоп-кадр</span>
+<span class="legend-item"><i style="--sw:#4fae7f"></i>Пауза</span>
+<span class="legend-item"><i style="--sw:#a38bda"></i>Речь</span>
+</div>
+</div>
+<div aria-label="Цветовая палитра сцены" class="palette-strip" id="colorStrip"></div>
+<div class="canvas-wrap">
+<canvas id="telemetryCanvas"></canvas>
+</div>
+</div>
+<!-- Director Brief + Keyframe Storyboard -->
+
+</div>
+<!-- Collapsible Live Log -->
+<details class="accordion" id="liveLogDetails">
+<summary class="accordion__trigger">
+<span>Журнал выполнения</span>
+<span class="muted-inline tabular" id="liveLogCount">0 строк</span>
+</summary>
+<div class="accordion__body">
+<div class="log-box mono" id="liveLog"></div>
+</div>
+</details>
+<div class="nextActions"><button class="pill" id="returnScene" type="button">Вернуться к сцене</button><button class="pill" id="showTakes" type="button">Открыть результат</button></div></div>
+</section>
+<!-- TAB 3: RESULTS / SCREENING ROOM -->
+<section aria-labelledby="tabBtnResults" class="tab-panel hidden" id="panelResults" role="tabpanel">
+<div class="empty-stage" id="resultsEmptyState">
+<div class="empty-stage__title">Готовых дублей пока нет</div>
+<p class="empty-stage__text">Когда генерация завершится, здесь появятся видео с музыкой, оценка и файлы для скачивания.</p>
+<div class="empty-stage__actions">
+<button class="btn-secondary" id="emptyResultsToSetup" type="button">Открыть студию</button>
+<button class="ghost-btn" id="emptyResultsOpenHistory" type="button">Открыть историю</button>
+</div>
+</div>
+<div class="hidden" id="resultsContent">
+<div class="stage-head">
+<div>
+<h2 class="headline">Ваш саундтрек</h2><span class="stage-title" id="resultsClipTitle">Результат</span>
+<span class="stage-subtitle tabular" id="takeSpecs">—</span>
+</div>
+
+<button class="pill" id="editScene" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M4 16 16 4l4 4L8 20H4zM13 7l4 4"></path></svg>К настройкам сцены</button></div>
+<div class="screening-grid">
+<!-- Left Primary Screening Column -->
+<div class="screening-main">
+<div class="player-frame player-frame--result cinema-player" id="cinemaResultPlayer" data-playing="false" data-audio-mode="scored">
+<video aria-label="Видео с музыкой" id="scoredVideo" playsinline="" preload="metadata"></video>
+<video class="hidden" aria-label="Оригинал" id="compareOriginalVideo" muted="" playsinline=""></video>
+<audio id="stemMusicAudio" preload="auto"></audio>
+<audio id="stemOrigAudio" preload="auto"></audio>
+
+<div class="cinema-badge" id="cinemaAudioBadge">
+  <span class="cinema-badge__dot"></span>
+  <span id="cinemaAudioBadgeText">СГЕНЕРИРОВАННАЯ ДОРОЖКА</span>
+</div>
+
+<button aria-label="Воспроизвести" class="cinema-center-play" id="cinemaCenterPlay" type="button">
+  <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <polygon points="7 4 20 12 7 20 7 4"></polygon>
+  </svg>
+</button>
+
+<div class="cinema-controls" id="cinemaControls">
+  <div class="cinema-scrubber" id="cinemaScrubber" role="slider" aria-label="Перемотка" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0">
+    <div class="cinema-scrubber__rail">
+      <div class="cinema-scrubber__fill" id="cinemaProgressFill"></div>
+      <div class="cinema-scrubber__thumb" id="cinemaProgressThumb"></div>
+    </div>
+  </div>
+  <div class="cinema-controls__row">
+    <div class="cinema-controls__left">
+      <button aria-label="Пуск / пауза" class="cinema-icon-btn cinema-icon-btn--play" id="cinemaPlayBtn" type="button">
+        <svg id="cinemaPlaySvg" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+        <svg id="cinemaPauseSvg" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+      </button>
+      <div class="cinema-time mono tabular">
+        <span id="cinemaTimeCurrent">0:00</span>
+        <span class="cinema-time__sep">/</span>
+        <span id="cinemaTimeTotal">0:00</span>
+      </div>
+    </div>
+    <div class="cinema-controls__right">
+      <button aria-label="Выключить звук" class="cinema-icon-btn" id="cinemaMuteBtn" type="button">
+        <svg id="cinemaVolOnSvg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M18.8 5.2a9 9 0 0 1 0 13.6"></path></svg>
+        <svg id="cinemaVolOffSvg" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>
+      </button>
+      <button aria-label="На весь экран" class="cinema-icon-btn" id="cinemaFullscreenBtn" type="button">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M21 8V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3M16 21h3a2 2 0 0 0 2-2v-3"></path></svg>
+      </button>
+    </div>
+  </div>
+</div>
+</div>
+
+<div class="audio-deck" id="audioDeck">
+  <div aria-label="Переключатель звуковой дорожки" class="ab-switcher" id="abSwitcher" role="group">
+    <button aria-pressed="true" class="ab-btn active" data-mode="scored" type="button">
+      <span class="ab-dot ab-dot--music"></span>Сгенерированная
+    </button>
+    <button aria-pressed="false" class="ab-btn" data-mode="mix" type="button">
+      <span class="ab-dot ab-dot--mix"></span>Микс
+    </button>
+    <button aria-pressed="false" class="ab-btn" data-mode="original" type="button">
+      <span class="ab-dot ab-dot--orig"></span>Оригинал
+    </button>
+  </div>
+  <div class="audio-faders">
+    <label class="audio-fader">
+      <span class="audio-fader__label">Музыка</span>
+      <input id="musicVolSlider" type="range" min="0" max="100" value="100" />
+      <span class="audio-fader__val mono tabular" id="musicVolVal">100%</span>
+    </label>
+    <label class="audio-fader" id="origVolWrap">
+      <span class="audio-fader__label">Оригинал</span>
+      <input id="origVolSlider" type="range" min="0" max="100" value="70" />
+      <span class="audio-fader__val mono tabular" id="origVolVal">70%</span>
+    </label>
+  </div>
+</div>
+<!-- Track Summary & Audio QA Readout -->
+
+<!-- Downloads -->
+
+<!-- Diagnostic Alignment / Spectrogram Tabs -->
+<div class="panel-surface">
+<div class="surface-head">
+<h2 class="section-heading">Синхронизация звука и сцены</h2>
+<div class="segmented segmented--sm" id="chartModeTabs" role="tablist">
+<button aria-selected="true" class="segmented__btn active" data-chart="interactive" role="tab" type="button">График</button>
+<button aria-selected="false" class="segmented__btn" data-chart="alignment" role="tab" type="button">Отчёт PNG</button>
+<button aria-selected="false" class="segmented__btn hidden" data-chart="spectrogram" id="spectrogramTabBtn" role="tab" type="button">Спектрограмма</button>
+</div>
+</div>
+<div id="interactiveChartPane">
+<div class="chart-legend chart-legend--inline">
+<span class="legend-item"><i style="--sw:#adbcff"></i>Напряжение сцены</span>
+<span class="legend-item"><i style="--sw:#5cc49c"></i>Громкость RMS</span>
+<span class="legend-item"><i style="--sw:#6ca8dc"></i>Саб-бас</span>
+<span class="legend-item"><i style="--sw:#dc6860"></i>Стоп-кадр</span>
+</div>
+<div class="canvas-wrap">
+<canvas id="syncChartCanvas"></canvas>
+</div>
+</div>
+<div class="hidden" id="alignmentImgPane">
+<img alt="График выравнивания звука и видео" class="diagnostic-img" id="alignmentChartImg"/>
+</div>
+<div class="hidden" id="spectrogramImgPane">
+<img alt="Спектрограмма итогового микса" class="diagnostic-img" id="spectrogramImg"/>
+</div>
+</div>
+</div>
+<!-- Right Critic & Inspection Column -->
+<div class="screening-side"><div aria-label="Дубли" class="take-bar" id="takeTabs" role="tablist"></div><div class="panel-surface meta-bar">
+<div class="meta-bar__info">
+<strong id="takeTitle">—</strong>
+
+</div>
+</div><div class="panel-surface">
+<div class="surface-head">
+<h2 class="section-heading">Экспорт</h2>
+
+</div>
+<div class="downloads" id="downloadGrid"></div>
+</div>
+<div class="panel-surface score-panel">
+<div class="score-panel__top">
+<div>
+<div class="muted-label" id="scoreKindLabel">Оценка качества</div>
+<div class="score-value tabular" id="overallScoreValue">—</div>
+</div>
+<span class="status-badge" id="passBadge">—</span>
+</div>
+<div class="rubrics" id="rubricsBox"></div>
+</div>
+
+
+</div>
+</div><details class="report"><summary>Подробный отчёт о звуке</summary><div class="qa-row tabular" id="qaBadges"></div><div class="reportGrid"><div class="panel-surface" id="earReportBox"></div><div class="panel-surface hidden" id="judgeNotesBox"></div></div></details>
+<!-- Full-width Constrained Score / Code Viewer -->
+<details class="accordion" id="composeDetails">
+<summary class="accordion__trigger">
+<span id="composeDetailsTitle">Код партитуры</span>
+<span class="muted-inline accordion__state"></span>
+</summary>
+<div class="accordion__body">
+<div class="code-toolbar">
+<span class="muted-inline mono" id="composeFileLabel">compose.py</span>
+<button class="ghost-btn ghost-btn--xs" id="copyCodeBtn" type="button">Копировать</button>
+</div>
+<pre class="code-box mono" id="composeCodeBlock"></pre>
+</div>
+</details>
+</div>
+</section>
+</main>
+</div><dialog aria-labelledby="libraryHeading" id="library"><div class="sheet__head"><h2 id="libraryHeading">Видео</h2><form method="dialog"><button aria-label="Закрыть библиотеку" class="icon-btn"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M6 6l12 12M6 18 18 6"></path></svg></button></form></div><input aria-label="Поиск видео" autofocus="" class="input" id="findClip" placeholder="Найти по названию" type="search"/><p hidden="" id="noClips">Ничего не найдено. Попробуйте другое название.</p><div aria-label="Доступные видеоклипы" class="clip-list" id="sampleList" role="listbox"></div><button class="pill" id="libraryUpload" type="button"><svg aria-hidden="true" fill="none" height="19" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.7" viewBox="0 0 24 24" width="19"><path d="M12 16V4m-5 5 5-5 5 5M4 17v3h16v-3"></path></svg>Загрузить видео</button></dialog>
+<!-- Right Slide-Over History Sheet -->
+<div class="sheet-backdrop hidden" id="historyModal" role="presentation">
+<div aria-labelledby="historyDialogTitle" aria-modal="true" class="sheet" role="dialog">
+<div class="sheet__head">
+<div>
+<h2 id="historyDialogTitle">История проектов</h2>
+<p class="muted-inline" id="historySummarySubtitle">Сохранённые генерации</p>
+</div>
+<button aria-label="Закрыть историю" class="icon-btn" id="closeHistoryBtn" type="button">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-width="2" viewBox="0 0 24 24" width="16">
+<path d="M18 6L6 18M6 6l12 12"></path>
+</svg>
+</button>
+</div>
+<div class="sheet__controls">
+<input aria-label="Поиск по истории" class="input" id="historySearchInput" placeholder="Поиск по названию видео..." type="search"/>
+<div aria-label="Фильтр по статусу" class="filter-pills" id="historyFilterPills" role="group">
+<button class="filter-pill active" data-filter="all" type="button">Все</button>
+<button class="filter-pill" data-filter="completed" type="button">Готовые</button>
+<button class="filter-pill" data-filter="failed" type="button">С ошибкой</button>
+</div>
+</div>
+<div class="history-list" id="historyList"></div>
+</div>
+</div>
+<!-- Settings Dialog -->
+<div class="dialog-backdrop hidden" id="settingsModal" role="presentation">
+<div aria-labelledby="settingsDialogTitle" aria-modal="true" class="dialog" role="dialog">
+<div class="dialog__head">
+<div>
+<h2 id="settingsDialogTitle">Настройки студии</h2>
+<p class="muted-inline" id="settingsProviderHint">Выберите профиль моделей для анализа сцены и генерации музыки.</p>
+</div>
+<button aria-label="Закрыть настройки" class="icon-btn" id="closeSettingsBtn" type="button">
+<svg fill="none" height="16" stroke="currentColor" stroke-linecap="round" stroke-width="2" viewBox="0 0 24 24" width="16">
+<path d="M18 6L6 18M6 6l12 12"></path>
+</svg>
+</button>
+</div>
+<div class="dialog__body">
+<div class="field">
+<label>Профиль моделей</label>
+<div class="profile-list" id="profileOptions"></div>
+</div>
+<div class="field" id="apiKeyField">
+<label for="apiKeyInput">API-ключи провайдеров</label>
+<input autocomplete="off" class="input mono" disabled id="apiKeyInput" placeholder="Хранятся на сервере в защищённом окружении" type="password"/>
+<span class="field-hint" id="apiKeyHintText">Ключи скрыты и доступны только серверному бекенду.</span>
+</div>
+<details class="accordion accordion--subtle">
+<summary class="accordion__trigger">
+<span>Какие модели используются в активном профиле</span>
+</summary>
+<div class="accordion__body">
+<div class="roles-table" id="profileRolesPreview"></div>
+</div>
+</details>
+</div>
+<div class="dialog__foot">
+<button class="ghost-btn" id="cancelSettingsBtn" type="button">Отмена</button>
+<button class="btn-primary btn-primary--sm" id="saveSettingsBtn" type="button">Сохранить</button>
+</div>
+</div>
+</div>
+<!-- Toast Container -->
+<div aria-atomic="true" aria-live="polite" class="toast-region" id="toastRegion"></div>
+<script src="/static/light-bands.js?v=lb3"></script>
+<script src="/static/app.js?v=studio2"></script>
+<script src="/static/studio.js?v=2"></script></body>
+</html>
+
+
+

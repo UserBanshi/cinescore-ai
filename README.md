@@ -40,13 +40,14 @@
   <a href="#-живой-аудиорендер">Аудиорендер</a> ·
   <a href="#-сведение-qa-и-критик">QA и критик</a> ·
   <a href="#-веб-интерфейс-и-экспорт">Экспорт</a> ·
+  <a href="#-быстрый-старт">Запуск</a> ·
   <a href="https://marozby.top/">Сайт</a>
 </p>
 
 ---
 
 > [!NOTE]
-> В этом репозитории размещены **только описание работы и демонстрационное видео**. Исходные файлы проекта не публикуются.
+> **Открытый исходный код** — локальный бэкенд (`FastAPI`), фронтенд, 4-слойный анализатор видео, органический композитор и рендер. Для работы со звуком FL Studio и облачными LLM скопируйте `.env.example` → `.env` и заполните нужные переменные.
 
 ---
 
@@ -56,15 +57,9 @@
 https://github.com/user-attachments/assets/1873ba38-7b65-4e83-9ce1-03122585e256
 
 
-Нажмите на обложку или кнопку ниже, чтобы открыть **CineScore-film.mp4**:
-
 <p align="center">
-  <a href="https://github.com/UserBanshi/cinescore-ai/blob/main/CineScore-film.mp4">
-    <img src="https://img.shields.io/badge/Открыть_видео-CineScore--film.mp4_(17.4_MB)-4F46E5?style=for-the-badge" alt="Открыть видео" />
-  </a>
-  &nbsp;
   <a href="https://github.com/UserBanshi/cinescore-ai/raw/main/CineScore-film.mp4">
-    <img src="https://img.shields.io/badge/Скачать-MP4-1E293B?style=for-the-badge" alt="Скачать MP4" />
+    <img src="https://img.shields.io/badge/Скачать_Full_HD-1080p_(17.4_MB)-1E293B?style=for-the-badge" alt="Скачать MP4" />
   </a>
 </p>
 
@@ -169,6 +164,41 @@ CineScore AI превращает любую видеосцену в много�
 
 ---
 
+## 🚀 Быстрый старт
+
+```bash
+git clone https://github.com/UserBanshi/cinescore-ai.git
+cd cinescore-ai
+python -m venv .venv
+.venv\Scripts\activate  # Linux/macOS: source .venv/bin/activate
+pip install -r requirements-server.txt
+copy .env.example .env  # Linux/macOS: cp .env.example .env
+uvicorn backend.app:app --host 127.0.0.1 --port 8765
+```
+
+Откройте `http://127.0.0.1:8765` (убедитесь, что в `.env` указано `SERVE_FRONTEND=1`).
+
+### Структура репозитория
+
+```text
+├── backend/
+│   ├── app.py               # FastAPI + SSE сервер
+│   ├── config.py            # Профили моделей и пути (FL Studio, .env)
+│   ├── llm_client.py        # Клиент OpenRouter / NVIDIA NIM
+│   ├── supabase_store.py    # Опциональное хранилище Supabase
+│   ├── analyzers/           # 4-слойный анализ видео (Visual/Kinetic/Acoustic/Semantic)
+│   ├── ai/                  # Оркестратор, композитор, критик и промпты
+│   └── music/               # DSL, organic_composer, organic_renderer, flp_engine, audio_qa
+├── frontend/                # Чистый HTML / CSS / JS интерфейс
+├── samples/                 # Демо-фрагменты CC BY 3.0 (Sintel, Big Buck Bunny)
+├── tools/                   # Скрипты аудита пресетов, бенчмарков и smoke-теста
+├── .env.example             # Шаблон переменных окружения
+├── requirements.txt
+└── requirements-server.txt
+```
+
+---
+
 <p align="center">
-  <sub>CineScore AI · Демо-репозиторий (документация и видео без исходного кода) · <a href="https://marozby.top/">marozby.top</a></sub>
+  <sub>CineScore AI · <a href="https://marozby.top/">marozby.top</a></sub>
 </p>
