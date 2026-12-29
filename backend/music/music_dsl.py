@@ -510,7 +510,9 @@ _FORBIDDEN_NODES = (
 _FORBIDDEN_NAMES = {
     "open", "exec", "eval", "compile", "__import__", "getattr", "setattr",
     "delattr", "globals", "locals", "vars", "dir", "input", "breakpoint",
+    "format", "format_map",
 }
+_MAX_EXEC_STEPS = 250_000
 
 
 def validate_code_ast(code: str) -> None:
@@ -557,9 +559,26 @@ def execute_composition_code(code: str, ctx: CompositionContext, slug: str = "ci
         "FX": list(FX_PRESETS.keys()),
     }
 
-    exec(compile(code, "<cinescore_compose>", "exec"), env, env)
-    cue = CueBuilder(ctx, slug=slug)
-    env["compose"](ctx, cue)
+    import sys
+
+    steps = 0
+
+    def _trace_guard(frame, event, arg):
+        nonlocal steps
+        if event == "line":
+            steps += 1
+            if steps > _MAX_EXEC_STEPS:
+                raise TimeoutError("Composition script exceeded execution step limit.")
+        return _trace_guard
+
+    prev_trace = sys.gettrace()
+    sys.settrace(_trace_guard)
+    try:
+        exec(compile(code, "<cinescore_compose>", "exec"), env, env)
+        cue = CueBuilder(ctx, slug=slug)
+        env["compose"](ctx, cue)
+    finally:
+        sys.settrace(prev_trace)
     spec = cue.build_cue_spec()
     run_static_qa(spec, ctx)
     return spec

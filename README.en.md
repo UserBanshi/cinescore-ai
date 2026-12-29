@@ -47,7 +47,7 @@
 ---
 
 > [!NOTE]
-> **Full source code included** — FastAPI backend, vanilla web frontend, 4-layer video analyzer, organic composer, and renderer. Copy `.env.example` → `.env` to configure your LLM providers and optional FL Studio path.
+> **Open-source (MIT)** — FastAPI backend, vanilla web frontend, 4-layer video analyzer, organic composer, and renderer. **Works out of the box without FL Studio** (built-in standalone acoustic synth + `pedalboard` DSP + `MP4`/`WAV`/`MP3`/`MIDI Type 1` export). When FL Studio is installed locally, it automatically upgrades to FL multi-samples and editable `project.flp` export.
 
 ---
 
@@ -72,7 +72,7 @@ CineScore AI turns any video scene into a multi-track soundtrack synchronized wi
 | **1** | **Scene Upload & Trimming** | Clip selection, frame filmstrip, lossless stream copy or fast trim |
 | **2** | **4-Layer Video Analysis** | `Visual` · `Kinetic` · `Acoustic` · `Semantic` (with local fallback) |
 | **3** | **Composition** | Cloud LLM script on a musical DSL or local `organic_composer` (6 styles) |
-| **4** | **Organic Audio Rendering** | FL Studio multi-samples + studio `pedalboard` DSP chain |
+| **4** | **Organic Audio Rendering** | Auto: FL Studio multi-samples or built-in standalone acoustic synth + `pedalboard` DSP |
 | **5** | **Mixing, QA & Critic** | Sync, dialogue ducking, LUFS / True Peak, charts, and review |
 | **6** | **Export** | Final `MP4`, `WAV / MP3`, `FLP`, `MIDI Type 1`, `presets.zip` |
 
@@ -114,9 +114,12 @@ Two composition modes are supported (`composer.py` / `organic_composer.py` / `sc
 
 ## 🎹 Organic Audio Rendering
 
-Defaults to **`CINESCORE_RENDERER=organic`** (`organic_renderer.py`) — **no cheap FM synths**.
+Defaults to **`CINESCORE_RENDERER=organic`** (`organic_renderer.py`):
 
-### FL Studio Multi-Sampled Acoustic Instruments
+- **Works without FL Studio (out of the box on Windows / Linux / macOS)** — when FL Studio is not installed, CineScore automatically uses its built-in standalone acoustic synthesizer (bass, guitars, piano, bowed strings, choir, drums, cinematic impacts) through the same `pedalboard` DSP chain, exporting `scored_video.mp4`, `WAV`/`MP3`, and `score.mid`.
+- **With local FL Studio (optional)** — when `FL_STUDIO_DIR` is present, CineScore automatically upgrades to FL Studio's multi-sampled acoustic instruments and also exports an editable `project.flp` and `.fst` presets.
+
+### FL Studio Multi-Sampled Acoustic Instruments (Optional)
 
 | Group | Instruments |
 | :--- | :--- |
@@ -154,7 +157,7 @@ An alternative direct **`FL64.exe`** rendering mode is also available (`CINESCOR
 | :--- | :--- |
 | `scored_video.mp4` | Final video with the synchronized soundtrack |
 | `soundtrack_synced.wav` / `.mp3` | Mastered soundtrack (`MP3 320 kbps` and lossless `WAV`) |
-| `project.flp` | Editable **FL Studio** project |
+| `project.flp` | Editable **FL Studio** project *(generated when FL Studio is installed locally)* |
 | `score.mid` | MIDI **Type 1** with `CC11` / `CC64` automation and proper **6/8** time signature |
 | `presets.zip` | Archive of instrument presets |
 | `alignment_chart.png` | Chart showing music alignment with scene dynamics |
@@ -174,7 +177,10 @@ cp .env.example .env       # Windows: copy .env.example .env
 uvicorn backend.app:app --host 127.0.0.1 --port 8765
 ```
 
-Open `http://127.0.0.1:8765` (with `SERVE_FRONTEND=1` in `.env`).
+Open `http://127.0.0.1:8765`. Add `OPENROUTER_API_KEY` (or `NVIDIA_API_KEYS`) in `.env` for cloud LLM analysis/composition, or set `CINESCORE_LOCAL_COMPOSER=1` to run completely locally without API keys.
+
+> [!TIP]
+> The studio server is designed for local use on `127.0.0.1`. If exposing it on a network, place it behind an authenticated reverse proxy and keep `ALLOW_RUNTIME_KEY_UPDATE=0`.
 
 ### Repository Structure
 
@@ -189,11 +195,18 @@ Open `http://127.0.0.1:8765` (with `SERVE_FRONTEND=1` in `.env`).
 │   └── music/               # DSL, organic_composer, organic_renderer, flp_engine, audio_qa
 ├── frontend/                # Vanilla HTML / CSS / JS web studio
 ├── samples/                 # CC BY 3.0 sample clips (Sintel, Big Buck Bunny)
+├── supabase/
+│   └── schema.sql           # Optional Supabase table schema
 ├── tools/                   # Preset audit, benchmark suite, and smoke test
 ├── .env.example             # Environment variable template
+├── LICENSE                  # MIT License
 ├── requirements.txt
 └── requirements-server.txt
 ```
+
+## 📄 License
+
+Source code is licensed under the [MIT License](LICENSE). Sample clips in `samples/` are licensed under CC BY 3.0 (see [`samples/FILM_SOURCES.md`](samples/FILM_SOURCES.md) for attribution).
 
 ---
 

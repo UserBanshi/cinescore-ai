@@ -11,7 +11,7 @@ import zipfile
 from contextlib import contextmanager
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional, Tuple
 
 from ..config import FL_EMPTY_FLP, FL_EXE, FL_PATCHES_DIR, RUNS_DIR, get_ffmpeg_exe
 
@@ -357,8 +357,8 @@ def _patch_mixer_params(raw_225: bytes, param_overrides: Dict[Tuple[int, int, in
     return bytes(buf)
 
 
-def build_cue_pack(cue: CueSpec, out_dir: Path) -> Dict[str, Path]:
-    """Generate .flp, Type 1 .mid, .fst Presets folder, and presets.zip."""
+def build_cue_pack(cue: CueSpec, out_dir: Path) -> Dict[str, Any]:
+    """Generate Type 1 .mid, and when FL Studio is installed also .flp, .fst presets, and presets.zip."""
     out_dir.mkdir(parents=True, exist_ok=True)
     presets_dir = out_dir / "presets"
     presets_dir.mkdir(parents=True, exist_ok=True)
@@ -390,189 +390,201 @@ def build_cue_pack(cue: CueSpec, out_dir: Path) -> Dict[str, Path]:
         mf.add_track(mt)
     mf.save(mid_path, bpm=cue.bpm, time_sig_num=cue.time_sig_num, time_sig_den=cue.time_sig_den)
 
-    for idx, tr in enumerate(cue.tracks, start=1):
-        src = FL_PATCHES_DIR / tr.fst_rel
-        safe_name = tr.name.replace(" ", "_").replace("/", "_")
-        ext = src.suffix or ".fst"
-        dst = presets_dir / f"Track_{idx}_{safe_name}{ext}"
-        if src.exists():
-            shutil.copy2(src, dst)
-        for s_idx, fx in enumerate(tr.fx_slots, start=1):
+    fl_available = FL_EMPTY_FLP.exists() and FL_PATCHES_DIR.exists()
+    flp_created = False
+
+    if fl_available:
+        for idx, tr in enumerate(cue.tracks, start=1):
+            src = FL_PATCHES_DIR / tr.fst_rel
+            safe_name = tr.name.replace(" ", "_").replace("/", "_")
+            ext = src.suffix or ".fst"
+            dst = presets_dir / f"Track_{idx}_{safe_name}{ext}"
+            if src.exists():
+                shutil.copy2(src, dst)
+            for s_idx, fx in enumerate(tr.fx_slots, start=1):
+                fx_src = FL_PATCHES_DIR / fx.fst_rel
+                if fx_src.exists():
+                    fx_lbl = (fx.label or fx_src.stem).replace(" ", "_")
+                    fx_dst = presets_dir / f"FX_Tr{idx}_S{s_idx}_{fx_lbl}.fst"
+                    shutil.copy2(fx_src, fx_dst)
+
+        for m_idx, fx in enumerate(cue.master_fx, start=1):
             fx_src = FL_PATCHES_DIR / fx.fst_rel
-            fx_lbl = (fx.label or fx_src.stem).replace(" ", "_")
-            fx_dst = presets_dir / f"FX_Tr{idx}_S{s_idx}_{fx_lbl}.fst"
-            shutil.copy2(fx_src, fx_dst)
+            if fx_src.exists():
+                fx_lbl = (fx.label or fx_src.stem).replace(" ", "_")
+                fx_dst = presets_dir / f"FX_Master_S{m_idx}_{fx_lbl}.fst"
+                shutil.copy2(fx_src, fx_dst)
 
-    for m_idx, fx in enumerate(cue.master_fx, start=1):
-        fx_src = FL_PATCHES_DIR / fx.fst_rel
-        fx_lbl = (fx.label or fx_src.stem).replace(" ", "_")
-        fx_dst = presets_dir / f"FX_Master_S{m_idx}_{fx_lbl}.fst"
-        shutil.copy2(fx_src, fx_dst)
+        try:
+            (fmt, _, ppq), base_evs = _read_flp_events(FL_EMPTY_FLP)
+            ch_start = next(i for i, (e, _) in enumerate(base_evs) if e == 64)
+            arr_start = next(i for i, (e, _) in enumerate(base_evs) if e == 99)
+            ch_template = base_evs[ch_start:arr_start]
 
-    (fmt, _, ppq), base_evs = _read_flp_events(FL_EMPTY_FLP)
-    ch_start = next(i for i, (e, _) in enumerate(base_evs) if e == 64)
-    arr_start = next(i for i, (e, _) in enumerate(base_evs) if e == 99)
-    ch_template = base_evs[ch_start:arr_start]
-
-    total_fl_ticks = int(round(total_beats * ppq))
-    new_evs = []
-    for eid, val in base_evs[:ch_start]:
-        if eid == 156:
-            new_evs.append((156, int(round(cue.bpm * 1000))))
-        elif eid == 9:
-            new_evs.append((9, 1))
-        elif eid == 17:
-            new_evs.append((17, cue.time_sig_num))
-        elif eid == 18:
-            new_evs.append((18, cue.time_sig_den))
-        elif eid == 194:
-            new_evs.append((194, _utf16(cue.title)))
-        elif eid == 206:
-            new_evs.append((206, _utf16("CineScore AI Film Soundtrack")))
-        elif eid == 207:
-            new_evs.append((207, _utf16("CineScore AI + FL Studio 21")))
-        elif eid == 195:
-            new_evs.append((195, _utf16(cue.comment)))
-        else:
-            new_evs.append((eid, val))
-
-    for idx, tr in enumerate(cue.tracks):
-        pat_iid = idx + 1
-        nbuf = bytearray()
-        is_sample = _is_sample_rel(tr.fst_rel)
-        is_drum_or_sfx = is_sample and any(
-            tok in tr.fst_rel.lower() for tok in ("kicks", "snares", "hi hats", "hats", "cymbals", "risers", "sfx", "percussion")
-        )
-        for n in sorted(tr.notes, key=lambda x: (x.start_beat, x.midi_note)):
-            st = int(round(n.start_beat * ppq))
-            dur = int(round(n.duration_beats * ppq))
-            if cue.is_loop and st + dur >= total_fl_ticks - 6:
-                dur = max(4, total_fl_ticks - 8 - st)
-            key = n.midi_note
-            if is_drum_or_sfx:
-                key = 60
-            elif is_sample:
-                key = max(58, min(62, key))
-            if 0 <= st < total_fl_ticks:
-                nbuf.extend(_pack_fl_note(st, idx, dur, key, n.velocity, n.pan, n.fine_pitch))
-        new_evs.append((65, pat_iid))
-        new_evs.append((150, _bgr(*tr.color_rgb)))
-        new_evs.append((193, _utf16(f"{pat_iid:02d} {tr.name}")))
-        if nbuf:
-            new_evs.append((224, bytes(nbuf)))
-
-    for idx, tr in enumerate(cue.tracks):
-        color_int = _bgr(*tr.color_rgb)
-        if _is_sample_rel(tr.fst_rel):
-            sample_fp = FL_PATCHES_DIR / tr.fst_rel
-            if not sample_fp.exists():
-                raise FileNotFoundError(f"FL Studio audio sample not found: {sample_fp}")
-            for eid, val in ch_template:
-                if eid == 64:
-                    new_evs.append((64, idx))
-                elif eid == 203:
-                    new_evs.append((203, _utf16(tr.name)))
-                elif eid == 128:
-                    new_evs.append((128, color_int))
-                    new_evs.append((196, _utf16(str(sample_fp))))
-                elif eid == 22:
-                    new_evs.append((22, idx + 1))
-                elif eid == 219:
-                    lv = bytearray(val)
-                    struct.pack_into("<ii", lv, 0, 6400, max(0, min(12800, int(tr.channel_vol))))
-                    new_evs.append((219, bytes(lv)))
+            total_fl_ticks = int(round(total_beats * ppq))
+            new_evs = []
+            for eid, val in base_evs[:ch_start]:
+                if eid == 156:
+                    new_evs.append((156, int(round(cue.bpm * 1000))))
+                elif eid == 9:
+                    new_evs.append((9, 1))
+                elif eid == 17:
+                    new_evs.append((17, cue.time_sig_num))
+                elif eid == 18:
+                    new_evs.append((18, cue.time_sig_den))
+                elif eid == 194:
+                    new_evs.append((194, _utf16(cue.title)))
+                elif eid == 206:
+                    new_evs.append((206, _utf16("CineScore AI Film Soundtrack")))
+                elif eid == 207:
+                    new_evs.append((207, _utf16("CineScore AI + FL Studio")))
+                elif eid == 195:
+                    new_evs.append((195, _utf16(cue.comment)))
                 else:
                     new_evs.append((eid, val))
-        else:
-            pname, wrapper, pdata = load_fst_plugin(tr.fst_rel)
-            w = bytearray(wrapper[:52].ljust(52, b"\x00"))
-            for eid, val in ch_template:
-                if eid == 64:
-                    new_evs.append((64, idx))
-                elif eid == 21:
-                    new_evs.append((21, 2))
-                elif eid == 201:
+
+            for idx, tr in enumerate(cue.tracks):
+                pat_iid = idx + 1
+                nbuf = bytearray()
+                is_sample = _is_sample_rel(tr.fst_rel)
+                is_drum_or_sfx = is_sample and any(
+                    tok in tr.fst_rel.lower() for tok in ("kicks", "snares", "hi hats", "hats", "cymbals", "risers", "sfx", "percussion")
+                )
+                for n in sorted(tr.notes, key=lambda x: (x.start_beat, x.midi_note)):
+                    st = int(round(n.start_beat * ppq))
+                    dur = int(round(n.duration_beats * ppq))
+                    if cue.is_loop and st + dur >= total_fl_ticks - 6:
+                        dur = max(4, total_fl_ticks - 8 - st)
+                    key = n.midi_note
+                    if is_drum_or_sfx:
+                        key = 60
+                    elif is_sample:
+                        key = max(58, min(62, key))
+                    if 0 <= st < total_fl_ticks:
+                        nbuf.extend(_pack_fl_note(st, idx, dur, key, n.velocity, n.pan, n.fine_pitch))
+                new_evs.append((65, pat_iid))
+                new_evs.append((150, _bgr(*tr.color_rgb)))
+                new_evs.append((193, _utf16(f"{pat_iid:02d} {tr.name}")))
+                if nbuf:
+                    new_evs.append((224, bytes(nbuf)))
+
+            for idx, tr in enumerate(cue.tracks):
+                color_int = _bgr(*tr.color_rgb)
+                if _is_sample_rel(tr.fst_rel):
+                    sample_fp = FL_PATCHES_DIR / tr.fst_rel
+                    if not sample_fp.exists():
+                        raise FileNotFoundError(f"FL Studio audio sample not found: {sample_fp}")
+                    for eid, val in ch_template:
+                        if eid == 64:
+                            new_evs.append((64, idx))
+                        elif eid == 203:
+                            new_evs.append((203, _utf16(tr.name)))
+                        elif eid == 128:
+                            new_evs.append((128, color_int))
+                            new_evs.append((196, _utf16(str(sample_fp))))
+                        elif eid == 22:
+                            new_evs.append((22, idx + 1))
+                        elif eid == 219:
+                            lv = bytearray(val)
+                            struct.pack_into("<ii", lv, 0, 6400, max(0, min(12800, int(tr.channel_vol))))
+                            new_evs.append((219, bytes(lv)))
+                        else:
+                            new_evs.append((eid, val))
+                else:
+                    pname, wrapper, pdata = load_fst_plugin(tr.fst_rel)
+                    w = bytearray(wrapper[:52].ljust(52, b"\x00"))
+                    for eid, val in ch_template:
+                        if eid == 64:
+                            new_evs.append((64, idx))
+                        elif eid == 21:
+                            new_evs.append((21, 2))
+                        elif eid == 201:
+                            new_evs.append((201, _utf16(pname)))
+                        elif eid == 212:
+                            new_evs.append((212, bytes(w)))
+                        elif eid == 203:
+                            new_evs.append((203, _utf16(tr.name)))
+                        elif eid == 128:
+                            new_evs.append((128, color_int))
+                            new_evs.append((213, pdata))
+                        elif eid == 22:
+                            new_evs.append((22, idx + 1))
+                        elif eid == 219:
+                            lv = bytearray(val)
+                            struct.pack_into("<ii", lv, 0, 6400, max(0, min(12800, int(tr.channel_vol))))
+                            new_evs.append((219, bytes(lv)))
+                        else:
+                            new_evs.append((eid, val))
+
+            mixer_fx_map: Dict[int, Dict[int, Tuple[str, bytes, bytes]]] = {}
+            mixer_overrides: Dict[Tuple[int, int, int], int] = {}
+
+            mixer_overrides[(192, 0, 0)] = max(0, min(16000, int(cue.master_vol)))
+            if cue.master_fx:
+                mixer_fx_map[0] = {}
+                for s_idx, fx in enumerate(cue.master_fx[:10]):
+                    mixer_fx_map[0][s_idx] = load_fst_plugin(fx.fst_rel)
+                    mixer_overrides[(1, 0, s_idx)] = max(0, min(12800, int(fx.mix)))
+
+            insert_meta: Dict[int, Tuple[str, int]] = {}
+            for idx, tr in enumerate(cue.tracks):
+                ins = idx + 1
+                insert_meta[ins] = (tr.name, _bgr(*tr.color_rgb))
+                mixer_overrides[(192, ins, 0)] = max(0, min(16000, int(tr.mixer_vol)))
+                mixer_overrides[(193, ins, 0)] = max(-6400, min(6400, int(tr.mixer_pan)))
+                mixer_overrides[(194, ins, 0)] = _normalize_stereo_sep(tr.stereo_sep)
+                if tr.fx_slots:
+                    mixer_fx_map[ins] = {}
+                    for s_idx, fx in enumerate(tr.fx_slots[:10]):
+                        mixer_fx_map[ins][s_idx] = load_fst_plugin(fx.fst_rel)
+                        mixer_overrides[(1, ins, s_idx)] = max(0, min(12800, int(fx.mix)))
+
+            pl_clips = bytearray()
+            for idx, _tr in enumerate(cue.tracks):
+                pl_clips.extend(_pack_pl_pattern_clip(0, idx + 1, total_fl_ticks, idx, idx + 1))
+
+            ins_idx = -1
+            for eid, val in base_evs[arr_start:]:
+                if eid == 233:
+                    new_evs.append((233, bytes(pl_clips)))
+                elif eid == 236:
+                    ins_idx += 1
+                    if ins_idx in insert_meta:
+                        iname, icolor = insert_meta[ins_idx]
+                        new_evs.append((149, icolor))
+                        new_evs.append((204, _utf16(iname)))
+                    new_evs.append((eid, val))
+                elif eid == 98 and ins_idx in mixer_fx_map and val in mixer_fx_map[ins_idx]:
+                    pname, wrap, pdata = mixer_fx_map[ins_idx][val]
+                    w = bytearray(wrap[:52].ljust(52, b"\x00"))
+                    struct.pack_into("<II", w, 0, ins_idx, val)
                     new_evs.append((201, _utf16(pname)))
-                elif eid == 212:
                     new_evs.append((212, bytes(w)))
-                elif eid == 203:
-                    new_evs.append((203, _utf16(tr.name)))
-                elif eid == 128:
-                    new_evs.append((128, color_int))
+                    new_evs.append((155, 0))
+                    new_evs.append((128, 5656904))
+                    new_evs.append((41, 0))
                     new_evs.append((213, pdata))
-                elif eid == 22:
-                    new_evs.append((22, idx + 1))
-                elif eid == 219:
-                    lv = bytearray(val)
-                    struct.pack_into("<ii", lv, 0, 6400, max(0, min(12800, int(tr.channel_vol))))
-                    new_evs.append((219, bytes(lv)))
+                    new_evs.append((98, val))
+                elif eid == 225:
+                    new_evs.append((225, _patch_mixer_params(val, mixer_overrides)))
                 else:
                     new_evs.append((eid, val))
 
-    mixer_fx_map: Dict[int, Dict[int, Tuple[str, bytes, bytes]]] = {}
-    mixer_overrides: Dict[Tuple[int, int, int], int] = {}
-
-    mixer_overrides[(192, 0, 0)] = max(0, min(16000, int(cue.master_vol)))
-    if cue.master_fx:
-        mixer_fx_map[0] = {}
-        for s_idx, fx in enumerate(cue.master_fx[:10]):
-            mixer_fx_map[0][s_idx] = load_fst_plugin(fx.fst_rel)
-            mixer_overrides[(1, 0, s_idx)] = max(0, min(12800, int(fx.mix)))
-
-    insert_meta: Dict[int, Tuple[str, int]] = {}
-    for idx, tr in enumerate(cue.tracks):
-        ins = idx + 1
-        insert_meta[ins] = (tr.name, _bgr(*tr.color_rgb))
-        mixer_overrides[(192, ins, 0)] = max(0, min(16000, int(tr.mixer_vol)))
-        mixer_overrides[(193, ins, 0)] = max(-6400, min(6400, int(tr.mixer_pan)))
-        mixer_overrides[(194, ins, 0)] = _normalize_stereo_sep(tr.stereo_sep)
-        if tr.fx_slots:
-            mixer_fx_map[ins] = {}
-            for s_idx, fx in enumerate(tr.fx_slots[:10]):
-                mixer_fx_map[ins][s_idx] = load_fst_plugin(fx.fst_rel)
-                mixer_overrides[(1, ins, s_idx)] = max(0, min(12800, int(fx.mix)))
-
-    pl_clips = bytearray()
-    for idx, _tr in enumerate(cue.tracks):
-        pl_clips.extend(_pack_pl_pattern_clip(0, idx + 1, total_fl_ticks, idx, idx + 1))
-
-    ins_idx = -1
-    for eid, val in base_evs[arr_start:]:
-        if eid == 233:
-            new_evs.append((233, bytes(pl_clips)))
-        elif eid == 236:
-            ins_idx += 1
-            if ins_idx in insert_meta:
-                iname, icolor = insert_meta[ins_idx]
-                new_evs.append((149, icolor))
-                new_evs.append((204, _utf16(iname)))
-            new_evs.append((eid, val))
-        elif eid == 98 and ins_idx in mixer_fx_map and val in mixer_fx_map[ins_idx]:
-            pname, wrap, pdata = mixer_fx_map[ins_idx][val]
-            w = bytearray(wrap[:52].ljust(52, b"\x00"))
-            struct.pack_into("<II", w, 0, ins_idx, val)
-            new_evs.append((201, _utf16(pname)))
-            new_evs.append((212, bytes(w)))
-            new_evs.append((155, 0))
-            new_evs.append((128, 5656904))
-            new_evs.append((41, 0))
-            new_evs.append((213, pdata))
-            new_evs.append((98, val))
-        elif eid == 225:
-            new_evs.append((225, _patch_mixer_params(val, mixer_overrides)))
-        else:
-            new_evs.append((eid, val))
-
-    _write_flp(flp_path, fmt, len(cue.tracks), ppq, new_evs)
+            _write_flp(flp_path, fmt, len(cue.tracks), ppq, new_evs)
+            flp_created = True
+        except FileNotFoundError:
+            flp_created = False
 
     with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
         zf.write(mid_path, arcname="score.mid")
-        zf.write(flp_path, arcname="project.flp")
+        if flp_created and flp_path.exists():
+            zf.write(flp_path, arcname="project.flp")
         for fp in sorted(presets_dir.glob("*.*")):
             zf.write(fp, arcname=f"presets/{fp.name}")
 
     return {
-        "flp": flp_path,
+        "flp": flp_path if flp_created else None,
+        "flp_available": flp_created,
         "mid": mid_path,
         "presets_dir": presets_dir,
         "presets_zip": zip_path,

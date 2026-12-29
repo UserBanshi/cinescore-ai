@@ -22,8 +22,10 @@ from .analyzers.video_utils import generate_filmstrip, probe_video
 from .config import (
     ALLOWED_ORIGINS,
     ALLOW_RUNTIME_KEY_UPDATE,
+    FL_EXE,
     FL_PATCHES_DIR,
     FRONTEND_DIR,
+    MAX_UPLOAD_MB,
     RUNS_DIR,
     SAMPLES_DIR,
     SERVE_FRONTEND,
@@ -169,12 +171,23 @@ class CreateJobReq(BaseModel):
 @app.get("/api/health")
 def api_health() -> Dict[str, Any]:
     inst_dir = FL_PATCHES_DIR / "Packs" / "Instruments"
+    samples_ready = inst_dir.exists() and any(inst_dir.rglob("*.wav"))
     return {
         "status": "ok",
         "supabase_configured": supabase_store.is_configured(),
         "supabase_ok": supabase_store.ping(),
-        "samples_ready": inst_dir.exists(),
+        "samples_ready": samples_ready,
+        "fl_studio_installed": FL_EXE.exists(),
+        "renderer_mode": "fl_multisample" if samples_ready else "standalone_synth",
     }
+
+
+@app.get("/favicon.svg", include_in_schema=False)
+def favicon_svg():
+    icon = FRONTEND_DIR / "favicon.svg"
+    if not icon.exists():
+        raise HTTPException(status_code=404, detail="Not found")
+    return FileResponse(str(icon), media_type="image/svg+xml")
 
 
 @app.get("/", response_class=HTMLResponse)
@@ -220,8 +233,24 @@ async def api_upload_video(file: UploadFile = File(...)) -> Dict[str, Any]:
     dest = UPLOADS_DIR / fname
 
     tmp_raw = UPLOADS_DIR / f"_raw_{uuid.uuid4().hex[:6]}{ext}"
-    with open(tmp_raw, "wb") as out:
-        shutil.copyfileobj(file.file, out)
+    max_bytes = MAX_UPLOAD_MB * 1024 * 1024
+    written = 0
+    try:
+        with open(tmp_raw, "wb") as out:
+            while True:
+                chunk = await file.read(1024 * 1024)
+                if not chunk:
+                    break
+                written += len(chunk)
+                if written > max_bytes:
+                    raise HTTPException(
+                        status_code=413,
+                        detail=f"Uploaded video exceeds the {MAX_UPLOAD_MB} MB limit.",
+                    )
+                out.write(chunk)
+    except HTTPException:
+        tmp_raw.unlink(missing_ok=True)
+        raise
 
     if ext != ".mp4":
         import subprocess
@@ -263,11 +292,14 @@ def api_get_filmstrip_thumb(video_id: str, thumb_name: str):
 
 @app.post("/api/jobs")
 def api_create_job(req: CreateJobReq) -> Dict[str, Any]:
+    import os
     cfg = get_public_config()
-    if not cfg["has_api_key"]:
+    local_only = os.environ.get("CINESCORE_LOCAL_COMPOSER", "0").strip() == "1"
+    if not cfg["has_api_key"] and not local_only:
+        provider = "NVIDIA NIM" if cfg.get("model_profile") == "nvidia_nim" else "OpenRouter"
         raise HTTPException(
             status_code=400,
-            detail="OpenRouter API key is missing. Paste your OpenRouter key in Studio Settings first.",
+            detail=f"{provider} API key is missing. Configure it in .env or Studio Settings first.",
         )
     video_path = _resolve_video_path(req.video_id)
     meta = probe_video(video_path)
@@ -404,7 +436,7 @@ def api_get_artifact(job_id: str, relpath: str, request: Request):
     safe_id = Path(job_id).name
     run_dir = (RUNS_DIR / safe_id).resolve()
     target = (run_dir / relpath).resolve()
-    if not str(target).startswith(str(run_dir)) or not target.exists() or not target.is_file():
+    if not target.is_relative_to(run_dir) or not target.exists() or not target.is_file():
         raise HTTPException(status_code=404, detail="Artifact not found")
 
     if target.suffix.lower() in (".mp4", ".wav", ".mp3"):
