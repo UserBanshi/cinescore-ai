@@ -11,3 +11,4 @@ soundfile>=0.12.1
 matplotlib>=3.9.0
 imageio-ffmpeg>=0.5.1
 Pillow>=10.0.0
+pedalboard>=0.9.10

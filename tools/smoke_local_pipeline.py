@@ -1,15 +1,18 @@
 """Offline End-to-End Smoke Test: Video L1-L3 -> Music DSL -> FL Studio 21 -> Audio QA -> Chart -> Muxed MP4."""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 from backend.analyzers.pipeline_analysis import run_4layer_analysis
+from backend.config import FL_EXE
 from backend.music.audio_qa import analyze_rendered_audio, render_alignment_chart
 from backend.music.flp_engine import build_cue_pack, render_flp_to_audio, sync_and_mux_media
 from backend.music.music_dsl import CompositionContext, execute_composition_code
+from backend.music.organic_renderer import render_cue_to_audio
 
 SAMPLE_CODE = """
 def compose(ctx, cue):
@@ -73,11 +76,16 @@ def main():
     cue_spec = execute_composition_code(SAMPLE_CODE, ctx, slug="smoke_take1")
 
     take_dir = out_dir / "take_1"
-    print("3) Building .flp, .mid, .fst bundle...")
+    print("3) Building .mid (and .flp/.fst bundle if FL Studio is installed)...")
     pack = build_cue_pack(cue_spec, take_dir)
 
-    print("4) Rendering natively via FL Studio 21 FL64.exe...")
-    rendered = render_flp_to_audio(pack["flp"], take_dir)
+    want_fl = os.environ.get("CINESCORE_RENDERER", "organic").strip().lower() == "fl_studio"
+    if want_fl and pack.get("flp") and FL_EXE.exists():
+        print("4) Rendering natively via FL Studio FL64.exe...")
+        rendered = render_flp_to_audio(pack["flp"], take_dir)
+    else:
+        print("4) Rendering via organic renderer (FL multi-samples or standalone synth)...")
+        rendered = render_cue_to_audio(cue_spec, take_dir)
 
     print("5) Syncing audio + muxing scored_video.mp4...")
     muxed = sync_and_mux_media(
@@ -85,6 +93,7 @@ def main():
         Path(analysis["segment"]["segment_mp4"]),
         analysis["segment"]["duration_sec"],
         take_dir,
+        already_mastered=rendered.get("engine", "").startswith("organic"),
     )
 
     print("6) Running DSP Audio QA + Alignment Chart PNG...")

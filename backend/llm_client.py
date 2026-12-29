@@ -291,14 +291,14 @@ class OpenRouterClient:
                     payload.pop("response_format", None)
                     last_err = RuntimeError(f"HTTP 400: {resp.text[:300]}")
                     continue
-                provider = "NVIDIA NIM" if "nvidia.com" in self.base_url else "OpenRouter"
+                provider = "NVIDIA NIM" if self.is_nvidia else "OpenRouter"
                 raise RuntimeError(f"{provider} error {resp.status_code} ({model}): {resp.text[:600]}")
             except (httpx.TimeoutException, httpx.TransportError) as exc:
                 last_err = exc
                 if attempt + 1 < self.max_retries:
                     time.sleep(min(18.0, 1.8 * (2 ** attempt)))
 
-        provider = "NVIDIA NIM" if "nvidia.com" in self.base_url else "OpenRouter"
+        provider = "NVIDIA NIM" if self.is_nvidia else "OpenRouter"
         raise RuntimeError(f"{provider} call failed for {model}: {last_err}")
 
     def _call_with_fallback(

@@ -526,11 +526,12 @@ function renderConfigUI() {
   const cfg = state.config;
   if (!cfg) return;
   const dot = $("apiKeyDot");
-  dot.className = "status-dot " + (cfg.has_api_key ? "status-dot--ok" : "status-dot--err");
-  const provider = getProviderName(cfg);
-  $("apiKeyStatusText").textContent = cfg.has_api_key ? provider : "Нет ключа API";
-  $("openSettingsBtn").title = cfg.has_api_key
-    ? `${provider} (подключено) · Профиль: ${PROFILE_META[cfg.model_profile]?.label || cfg.model_profile}`
+  const ready = Boolean(cfg.has_api_key || cfg.local_composer_only);
+  dot.className = "status-dot " + (ready ? "status-dot--ok" : "status-dot--err");
+  const provider = cfg.has_api_key ? getProviderName(cfg) : (cfg.local_composer_only ? "Локальный режим" : "Нет ключа API");
+  $("apiKeyStatusText").textContent = provider;
+  $("openSettingsBtn").title = ready
+    ? `${provider} · Профиль: ${PROFILE_META[cfg.model_profile]?.label || cfg.model_profile}`
     : "Настроить доступ к моделям";
 
   const free = cfg.model_profile === "openrouter_free";
@@ -802,7 +803,7 @@ async function startScoringJob() {
     toast("Сначала выберите видеоклип", "err");
     return;
   }
-  if (!state.config?.has_api_key) {
+  if (!state.config?.has_api_key && !state.config?.local_composer_only) {
     openSettingsModal();
     return;
   }

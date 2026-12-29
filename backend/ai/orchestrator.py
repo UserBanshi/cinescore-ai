@@ -223,18 +223,32 @@ def run_scoring_job(
                 artifact_type, artifact_name = "compose_py", "compose.py"
                 (take_dir / artifact_name).write_text(code, encoding="utf-8")
 
-            use_organic = os.environ.get("CINESCORE_RENDERER", "organic").strip().lower() != "fl_studio"
+            pack = build_cue_pack(cue_spec, take_dir)
+            want_fl = os.environ.get("CINESCORE_RENDERER", "organic").strip().lower() == "fl_studio"
+            use_organic = (not want_fl) or (pack.get("flp") is None)
+            if use_organic:
+                from ..music.organic_renderer import has_fl_samples, render_cue_to_audio
+                render_label = (
+                    "real multi-sampled live acoustic"
+                    if has_fl_samples()
+                    else "standalone acoustic synth (no FL Studio required)"
+                )
+            else:
+                render_label = "native FL Studio"
             _emit("stage", {
                 "stage": "fl_render",
                 "take": take_num,
-                "message": f"Take {take_num}/{max_rounds}: Rendering {'real multi-sampled live acoustic' if use_organic else 'native FL Studio 21'} audio...",
+                "message": f"Take {take_num}/{max_rounds}: Rendering {render_label} audio...",
             })
-            pack = build_cue_pack(cue_spec, take_dir)
             if use_organic:
-                from ..music.organic_renderer import render_cue_to_audio
                 rendered = render_cue_to_audio(cue_spec, take_dir)
             else:
-                rendered = render_flp_to_audio(pack["flp"], take_dir)
+                try:
+                    rendered = render_flp_to_audio(pack["flp"], take_dir)
+                except FileNotFoundError:
+                    from ..music.organic_renderer import render_cue_to_audio
+                    use_organic = True
+                    rendered = render_cue_to_audio(cue_spec, take_dir)
             muxed = sync_and_mux_media(
                 rendered["raw_wav"],
                 seg_mp4,
@@ -311,7 +325,7 @@ def run_scoring_job(
                     "scored_mp4": f"take_{take_num}/scored_video.mp4",
                     "soundtrack_wav": f"take_{take_num}/soundtrack_synced.wav",
                     "soundtrack_mp3": f"take_{take_num}/soundtrack_synced.mp3",
-                    "project_flp": f"take_{take_num}/project.flp",
+                    **({"project_flp": f"take_{take_num}/project.flp"} if pack.get("flp") else {}),
                     "score_mid": f"take_{take_num}/score.mid",
                     "presets_zip": f"take_{take_num}/presets.zip",
                     "alignment_chart": f"take_{take_num}/alignment_chart.png",

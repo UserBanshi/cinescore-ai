@@ -34,8 +34,9 @@ _load_dotenv(ENV_PATH)
 
 SUPABASE_URL: str = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
 SUPABASE_SERVICE_ROLE_KEY: str = os.environ.get("SUPABASE_SERVICE_ROLE_KEY", "").strip()
-SERVE_FRONTEND: bool = os.environ.get("SERVE_FRONTEND", "0").strip() == "1"
+SERVE_FRONTEND: bool = os.environ.get("SERVE_FRONTEND", "1").strip() == "1"
 ALLOW_RUNTIME_KEY_UPDATE: bool = os.environ.get("ALLOW_RUNTIME_KEY_UPDATE", "0").strip() == "1"
+MAX_UPLOAD_MB: int = max(1, int(os.environ.get("MAX_UPLOAD_MB", "250") or "250"))
 ALLOWED_ORIGINS: list[str] = [
     o.strip()
     for o in os.environ.get("ALLOWED_ORIGINS", "http://127.0.0.1:8765,http://localhost:8765").split(",")
@@ -54,7 +55,7 @@ NVIDIA_API_KEYS: list[str] = [
     for k in os.environ.get("NVIDIA_API_KEYS", os.environ.get("NVIDIA_API_KEY", "")).split(",")
     if k.strip()
 ]
-MODEL_PROFILE: str = os.environ.get("MODEL_PROFILE", "nvidia_nim").strip()
+MODEL_PROFILE: str = os.environ.get("MODEL_PROFILE", "openrouter_free").strip()
 
 MODEL_PROFILES: Dict[str, Dict[str, Any]] = {
     "openrouter_pro": {
@@ -113,44 +114,51 @@ def get_profile_roles(profile_name: str | None = None) -> Dict[str, list[str]]:
     return MODEL_PROFILES[name]["roles"]
 
 
+def _upsert_env_file(env_path: Path, updates: Dict[str, str]) -> None:
+    existing_lines = env_path.read_text(encoding="utf-8").splitlines() if env_path.exists() else []
+    remaining = dict(updates)
+    out_lines = []
+    for raw in existing_lines:
+        stripped = raw.strip()
+        if stripped and not stripped.startswith("#") and "=" in stripped:
+            key = stripped.split("=", 1)[0].strip()
+            if key in remaining:
+                out_lines.append(f"{key}={remaining.pop(key)}")
+                continue
+        out_lines.append(raw)
+    for key, val in remaining.items():
+        out_lines.append(f"{key}={val}")
+    env_path.write_text("\n".join(out_lines) + "\n", encoding="utf-8")
+
+
 def save_runtime_config(api_key: str | None = None, profile: str | None = None) -> Dict[str, Any]:
     global OPENROUTER_API_KEY, MODEL_PROFILE
+    updates: Dict[str, str] = {}
     if api_key is not None and ALLOW_RUNTIME_KEY_UPDATE:
         OPENROUTER_API_KEY = api_key.strip()
         os.environ["OPENROUTER_API_KEY"] = OPENROUTER_API_KEY
+        updates["OPENROUTER_API_KEY"] = OPENROUTER_API_KEY
     if profile is not None and profile.strip() in MODEL_PROFILES:
         MODEL_PROFILE = profile.strip()
         os.environ["MODEL_PROFILE"] = MODEL_PROFILE
+        updates["MODEL_PROFILE"] = MODEL_PROFILE
 
-    lines = [
-        f"OPENROUTER_API_KEY={OPENROUTER_API_KEY}",
-        f"OPENROUTER_BASE_URL={OPENROUTER_BASE_URL}",
-        f"NVIDIA_API_KEYS={','.join(NVIDIA_API_KEYS)}",
-        f"NVIDIA_BASE_URL={NVIDIA_BASE_URL}",
-        f"MODEL_PROFILE={MODEL_PROFILE}",
-        f"SUPABASE_URL={SUPABASE_URL}",
-        f"SUPABASE_SERVICE_ROLE_KEY={SUPABASE_SERVICE_ROLE_KEY}",
-        f"SERVE_FRONTEND={'1' if SERVE_FRONTEND else '0'}",
-        f"ALLOW_RUNTIME_KEY_UPDATE={'1' if ALLOW_RUNTIME_KEY_UPDATE else '0'}",
-        f"ALLOWED_ORIGINS={','.join(ALLOWED_ORIGINS)}",
-        f"CINESCORE_RENDERER={os.environ.get('CINESCORE_RENDERER', 'organic')}",
-        f"FL_STUDIO_DIR={FL_DIR}",
-        f"HOST={os.environ.get('HOST', '127.0.0.1')}",
-        f"PORT={os.environ.get('PORT', '8765')}",
-    ]
-    ENV_PATH.write_text("\n".join(lines) + "\n", encoding="utf-8")
-    try:
-        os.chmod(ENV_PATH, 0o600)
-    except OSError:
-        pass
+    if updates:
+        _upsert_env_file(ENV_PATH, updates)
+        try:
+            os.chmod(ENV_PATH, 0o600)
+        except OSError:
+            pass
     return get_public_config()
 
 
 def get_public_config() -> Dict[str, Any]:
     is_nvidia = MODEL_PROFILE == "nvidia_nim"
     key = (NVIDIA_API_KEYS[0] if NVIDIA_API_KEYS else "") if is_nvidia else OPENROUTER_API_KEY
+    local_only = os.environ.get("CINESCORE_LOCAL_COMPOSER", "0").strip() == "1"
     return {
         "has_api_key": bool(key),
+        "local_composer_only": local_only,
         "keys_managed_by_server": not ALLOW_RUNTIME_KEY_UPDATE,
         "model_profile": MODEL_PROFILE,
         "profiles": {

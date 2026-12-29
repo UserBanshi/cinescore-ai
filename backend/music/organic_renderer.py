@@ -260,22 +260,284 @@ class _DrumKit:
         return pool[idx]
 
 
-_SAMPLER_CACHE: Dict[str, _MultiSampler] = {}
-_KIT_CACHE: Dict[str, _DrumKit] = {}
+class _StandaloneSampler:
+    """Built-in acoustic physical/modal fallback synthesizer used when FL Studio samples are absent."""
+
+    def __init__(self, rel_path: str):
+        self.rel_path = rel_path
+        self.is_looped = rel_path in LOOPED_INSTRUMENTS
+
+    def render_note(self, pitch: int, target_len: int, release_len: int) -> np.ndarray:
+        total_out = max(64, int(target_len + release_len))
+        freq = 440.0 * (2.0 ** ((pitch - 69) / 12.0))
+        t = np.arange(total_out, dtype=np.float64) / SR
+        rel = self.rel_path.lower()
+        rng = np.random.default_rng(abs(hash((rel, int(pitch), total_out))) & 0xFFFFFFFF)
+
+        if "bass" in rel:
+            is_elec = "ibanez" in rel
+            partials = [(1.0, 1.0, 1.4), (2.0, 0.58 if is_elec else 0.42, 2.4), (3.0, 0.28 if is_elec else 0.16, 4.0), (4.0, 0.12, 6.2)]
+            mono = np.zeros(total_out, dtype=np.float64)
+            for mult, amp, decay in partials:
+                if freq * mult < SR * 0.45:
+                    mono += amp * np.sin(2.0 * math.pi * freq * mult * t) * np.exp(-decay * t)
+            pluck = rng.standard_normal(min(total_out, int(0.025 * SR)))
+            pluck *= np.exp(-np.linspace(0.0, 7.0, len(pluck)))
+            mono[:len(pluck)] += pluck * (0.14 if is_elec else 0.09)
+            mono = np.tanh(mono * 1.15) * 0.72
+            return np.stack([mono, mono], axis=1).astype(np.float32)
+
+        if "guitar" in rel:
+            is_muted = "mute" in rel
+            is_nylon = "classical" in rel or "jazz" in rel
+            base_decay = 6.5 if is_muted else (1.55 if is_nylon else 1.25)
+            n_harm = 6 if is_nylon else 9
+            left = np.zeros(total_out, dtype=np.float64)
+            right = np.zeros(total_out, dtype=np.float64)
+            for h in range(1, n_harm + 1):
+                hf = freq * h
+                if hf >= SR * 0.44:
+                    break
+                amp = (1.0 / (h ** (1.35 if is_nylon else 1.05))) * (0.85 + 0.15 * math.sin(h * 1.1))
+                dec = base_decay * (1.0 + 0.42 * (h - 1))
+                ph_l = rng.uniform(0.0, 2.0 * math.pi)
+                ph_r = ph_l + rng.uniform(-0.18, 0.18)
+                env = np.exp(-dec * t)
+                left += amp * np.sin(2.0 * math.pi * hf * t + ph_l) * env
+                right += amp * np.sin(2.0 * math.pi * hf * (1.0 + 0.0005) * t + ph_r) * env
+            pick_n = min(total_out, int(0.014 * SR))
+            pick = rng.standard_normal(pick_n) * np.exp(-np.linspace(0.0, 9.0, pick_n))
+            left[:pick_n] += pick * 0.16
+            right[:pick_n] += pick * 0.16
+            out = np.stack([left, right], axis=1)
+            pk = float(np.max(np.abs(out)))
+            if pk > 1e-4:
+                out *= 0.78 / pk
+            return out.astype(np.float32)
+
+        if "keyboard" in rel or "piano" in rel:
+            left = np.zeros(total_out, dtype=np.float64)
+            right = np.zeros(total_out, dtype=np.float64)
+            inharm = 0.00018 * (2.0 ** ((pitch - 60) / 24.0))
+            for h in range(1, 9):
+                hf = freq * h * math.sqrt(1.0 + inharm * h * h)
+                if hf >= SR * 0.44:
+                    break
+                amp = 1.0 / (h ** 1.18)
+                dec = (0.75 + 0.48 * h) * (0.75 + 0.35 * max(0.0, (pitch - 48) / 36.0))
+                env = np.exp(-dec * t)
+                left += amp * np.sin(2.0 * math.pi * hf * t) * env
+                right += amp * np.sin(2.0 * math.pi * hf * 1.0004 * t + 0.12 * h) * env
+            ham_n = min(total_out, int(0.012 * SR))
+            ham = rng.standard_normal(ham_n) * np.exp(-np.linspace(0.0, 10.0, ham_n))
+            left[:ham_n] += ham * 0.12
+            right[:ham_n] += ham * 0.12
+            out = np.stack([left, right], axis=1)
+            pk = float(np.max(np.abs(out)))
+            if pk > 1e-4:
+                out *= 0.80 / pk
+            return out.astype(np.float32)
+
+        if "choir" in rel:
+            is_ahh = "ahh" in rel
+            formants = [(700.0, 1.0), (1150.0, 0.55), (2600.0, 0.22)] if is_ahh else [(340.0, 1.0), (760.0, 0.48), (2350.0, 0.14)]
+            left = np.zeros(total_out, dtype=np.float64)
+            right = np.zeros(total_out, dtype=np.float64)
+            vib = 1.0 + 0.0045 * np.sin(2.0 * math.pi * 5.2 * t)
+            for det_c, pan_l, pan_r in [(-7.0, 0.85, 0.45), (0.0, 0.72, 0.72), (7.5, 0.45, 0.85)]:
+                f0 = freq * (2.0 ** (det_c / 1200.0))
+                phase = 2.0 * math.pi * np.cumsum(f0 * vib) / SR
+                voice = np.zeros(total_out, dtype=np.float64)
+                for h in range(1, 10):
+                    hf = f0 * h
+                    if hf >= SR * 0.42:
+                        break
+                    w = sum(ga * math.exp(-((hf - ff) / (0.35 * ff + 120.0)) ** 2) for ff, ga in formants)
+                    voice += (w / (h ** 0.65)) * np.sin(phase * h)
+                left += voice * pan_l
+                right += voice * pan_r
+            breath = rng.standard_normal(total_out) * 0.015
+            b, a = signal.butter(2, [400.0 / (SR / 2.0), 2600.0 / (SR / 2.0)], btype="band")
+            breath = signal.lfilter(b, a, breath)
+            left += breath
+            right += breath
+            out = np.stack([left, right], axis=1)
+            pk = float(np.max(np.abs(out)))
+            if pk > 1e-4:
+                out *= 0.68 / pk
+            return out.astype(np.float32)
+
+        if "woodwind" in rel or "brass" in rel:
+            is_brass = "brass" in rel
+            vib_rate = 4.8 if not is_brass else 4.2
+            vib = 1.0 + (0.0035 if not is_brass else 0.0022) * np.sin(2.0 * math.pi * vib_rate * t)
+            phase = 2.0 * math.pi * np.cumsum(freq * vib) / SR
+            left = np.zeros(total_out, dtype=np.float64)
+            right = np.zeros(total_out, dtype=np.float64)
+            harm_max = 10 if is_brass else 6
+            for h in range(1, harm_max + 1):
+                if freq * h >= SR * 0.42:
+                    break
+                amp = (1.0 / (h ** (0.85 if is_brass else 1.45))) * (1.0 if (is_brass or h % 2 == 1 or h == 2) else 0.45)
+                left += amp * np.sin(phase * h)
+                right += amp * np.sin(phase * h + 0.08 * h)
+            if not is_brass:
+                air = rng.standard_normal(total_out) * 0.025
+                b, a = signal.butter(2, [900.0 / (SR / 2.0), 4200.0 / (SR / 2.0)], btype="band")
+                air = signal.lfilter(b, a, air)
+                left += air
+                right += air
+            out = np.stack([left, right], axis=1)
+            pk = float(np.max(np.abs(out)))
+            if pk > 1e-4:
+                out *= 0.70 / pk
+            return out.astype(np.float32)
+
+        # Bowed strings (solo cello / orchestral strings ensemble)
+        is_solo = "solo" in rel
+        voices = [(-2.5, 0.78, 0.65), (2.5, 0.65, 0.78)] if is_solo else [(-9.0, 0.90, 0.42), (-3.0, 0.78, 0.62), (3.5, 0.62, 0.78), (9.5, 0.42, 0.90)]
+        left = np.zeros(total_out, dtype=np.float64)
+        right = np.zeros(total_out, dtype=np.float64)
+        vib_depth = 0.0055 if is_solo else 0.0038
+        vib_env = np.minimum(1.0, t / 0.35)
+        for v_idx, (det_c, pan_l, pan_r) in enumerate(voices):
+            f0 = freq * (2.0 ** (det_c / 1200.0))
+            vr = 5.1 + 0.35 * v_idx
+            vib = 1.0 + vib_depth * vib_env * np.sin(2.0 * math.pi * vr * t + v_idx * 1.2)
+            phase = 2.0 * math.pi * np.cumsum(f0 * vib) / SR
+            voice = np.zeros(total_out, dtype=np.float64)
+            for h in range(1, 11):
+                if f0 * h >= SR * 0.42:
+                    break
+                amp = 1.0 / (h ** (0.98 if is_solo else 1.12))
+                voice += amp * np.sin(phase * h + v_idx * 0.4)
+            left += voice * pan_l
+            right += voice * pan_r
+        out = np.stack([left, right], axis=1)
+        b, a = signal.butter(2, min(0.45, (2800.0 if is_solo else 3400.0) / (SR / 2.0)), btype="low")
+        out = signal.lfilter(b, a, out, axis=0)
+        pk = float(np.max(np.abs(out)))
+        if pk > 1e-4:
+            out *= 0.72 / pk
+        return out.astype(np.float32)
+
+
+class _StandaloneDrumKit:
+    """Built-in velocity-sensitive acoustic drum synthesizer used when FL Studio kits are absent."""
+
+    def __init__(self, kit_name: str):
+        self.kit_name = kit_name
+        self._cache: Dict[int, np.ndarray] = {}
+
+    def hit(self, pitch: int, vel: int) -> Optional[np.ndarray]:
+        key = int(pitch)
+        if key not in self._cache:
+            self._cache[key] = self._synth_piece(key)
+        return self._cache[key]
+
+    def _synth_piece(self, pitch: int) -> np.ndarray:
+        rng = np.random.default_rng(1000 + pitch)
+        if pitch == 36:  # Kick
+            n = int(0.42 * SR)
+            t = np.arange(n, dtype=np.float64) / SR
+            f = 52.0 + 98.0 * np.exp(-t * 32.0)
+            body = np.sin(2.0 * math.pi * np.cumsum(f) / SR) * np.exp(-t * 9.0)
+            click = rng.standard_normal(n) * np.exp(-t * 140.0) * 0.18
+            mono = np.tanh((body + click) * 1.25) * 0.85
+        elif pitch in (37, 38):  # Rim / Snare
+            is_rim = pitch == 37
+            n = int((0.18 if is_rim else 0.32) * SR)
+            t = np.arange(n, dtype=np.float64) / SR
+            tone = np.sin(2.0 * math.pi * (420.0 if is_rim else 185.0) * t) * np.exp(-t * (40.0 if is_rim else 20.0))
+            noise = rng.standard_normal(n) * np.exp(-t * (38.0 if is_rim else 15.0))
+            b, a = signal.butter(2, [900.0 / (SR / 2.0), 6500.0 / (SR / 2.0)], btype="band")
+            noise = signal.lfilter(b, a, noise)
+            mono = (tone * 0.55 + noise * (0.45 if is_rim else 0.72)) * 0.78
+        elif pitch in (41, 43, 45):  # Floor / Med / High Toms
+            n = int(0.48 * SR)
+            t = np.arange(n, dtype=np.float64) / SR
+            base = {41: 78.0, 43: 108.0, 45: 142.0}.get(pitch, 92.0)
+            f = base + base * 0.55 * np.exp(-t * 22.0)
+            mono = np.sin(2.0 * math.pi * np.cumsum(f) / SR) * np.exp(-t * 6.5) * 0.82
+        elif pitch in (42, 46):  # Closed / Open Hi-Hat
+            is_open = pitch == 46
+            n = int((0.45 if is_open else 0.11) * SR)
+            t = np.arange(n, dtype=np.float64) / SR
+            noise = rng.standard_normal(n) * np.exp(-t * (7.5 if is_open else 48.0))
+            b, a = signal.butter(2, 5200.0 / (SR / 2.0), btype="high")
+            mono = signal.lfilter(b, a, noise) * 0.52
+        else:  # Crash / Ride
+            n = int(1.35 * SR)
+            t = np.arange(n, dtype=np.float64) / SR
+            noise = rng.standard_normal(n) * np.exp(-t * 2.4)
+            b, a = signal.butter(2, 3400.0 / (SR / 2.0), btype="high")
+            mono = signal.lfilter(b, a, noise) * 0.55
+        return np.stack([mono, mono], axis=1).astype(np.float32)
+
+
+def _standalone_oneshot(rel_from_patches: str) -> np.ndarray:
+    """Synthesize cinematic one-shots (boom, timpani, reverse swell, impact) without FL Studio files."""
+    low = rel_from_patches.lower()
+    rng = np.random.default_rng(abs(hash(low)) & 0xFFFFFFFF)
+    if "reverse" in low or "riser" in low or "swell" in low:
+        n = int(2.2 * SR)
+        t = np.arange(n, dtype=np.float64) / SR
+        env = (t / max(t[-1], 1e-4)) ** 2.6
+        pad = (np.sin(2.0 * math.pi * 220.0 * t) + 0.6 * np.sin(2.0 * math.pi * 330.0 * t) + 0.35 * rng.standard_normal(n)) * env
+        b, a = signal.butter(2, 2400.0 / (SR / 2.0), btype="low")
+        pad = signal.lfilter(b, a, pad) * 0.65
+        return np.stack([pad, pad], axis=1).astype(np.float32)
+    if "timpani" in low:
+        n = int(1.4 * SR)
+        t = np.arange(n, dtype=np.float64) / SR
+        f = 73.4 + 28.0 * np.exp(-t * 18.0)
+        body = (np.sin(2.0 * math.pi * np.cumsum(f) / SR) + 0.35 * np.sin(2.0 * math.pi * 1.5 * f * t)) * np.exp(-t * 2.8)
+        mallet = rng.standard_normal(n) * np.exp(-t * 60.0) * 0.20
+        mono = np.tanh((body + mallet) * 1.1) * 0.80
+        return np.stack([mono, mono], axis=1).astype(np.float32)
+    # Cinema boom / impact
+    n = int(2.0 * SR)
+    t = np.arange(n, dtype=np.float64) / SR
+    f = 42.0 + 75.0 * np.exp(-t * 14.0)
+    sub = np.sin(2.0 * math.pi * np.cumsum(f) / SR) * np.exp(-t * 2.1)
+    crack = rng.standard_normal(n) * np.exp(-t * 16.0) * 0.35
+    b, a = signal.butter(2, 1800.0 / (SR / 2.0), btype="low")
+    mono = np.tanh((sub + signal.lfilter(b, a, crack)) * 1.2) * 0.85
+    return np.stack([mono, mono], axis=1).astype(np.float32)
+
+
+def has_fl_samples() -> bool:
+    """Return True if FL Studio acoustic instrument multi-samples exist locally."""
+    return FL_INST_DIR.exists() and any(FL_INST_DIR.rglob("*.wav"))
+
+
+_SAMPLER_CACHE: Dict[str, _MultiSampler | _StandaloneSampler] = {}
+_KIT_CACHE: Dict[str, _DrumKit | _StandaloneDrumKit] = {}
 _ONESHOT_CACHE: Dict[str, np.ndarray] = {}
 
 
-def _get_sampler(rel: str) -> _MultiSampler:
+def _get_sampler(rel: str) -> _MultiSampler | _StandaloneSampler:
     if rel not in _SAMPLER_CACHE:
-        if not list((FL_INST_DIR / rel).glob("*.wav")):
-            rel = "Keyboard/Close Grand" if "Keyboard" in rel else "Guitar/Classical Acoustic"
-        _SAMPLER_CACHE[rel] = _MultiSampler(rel)
+        target = rel
+        if not list((FL_INST_DIR / target).glob("*.wav")):
+            fallback = "Keyboard/Close Grand" if "Keyboard" in target else "Guitar/Classical Acoustic"
+            if list((FL_INST_DIR / fallback).glob("*.wav")):
+                target = fallback
+                _SAMPLER_CACHE[rel] = _MultiSampler(target)
+            else:
+                _SAMPLER_CACHE[rel] = _StandaloneSampler(rel)
+        else:
+            _SAMPLER_CACHE[rel] = _MultiSampler(target)
     return _SAMPLER_CACHE[rel]
 
 
-def _get_kit(name: str) -> _DrumKit:
+def _get_kit(name: str) -> _DrumKit | _StandaloneDrumKit:
     if name not in _KIT_CACHE:
-        _KIT_CACHE[name] = _DrumKit(name)
+        kdir = FL_DRUM_DIR / name
+        if kdir.exists() and any(kdir.glob("*.wav")):
+            _KIT_CACHE[name] = _DrumKit(name)
+        else:
+            _KIT_CACHE[name] = _StandaloneDrumKit(name)
     return _KIT_CACHE[name]
 
 
@@ -284,7 +546,9 @@ def _get_oneshot(rel_from_patches: str) -> Optional[np.ndarray]:
         return _ONESHOT_CACHE[rel_from_patches]
     p = FL_PATCHES_DIR / rel_from_patches
     if not p.exists():
-        return None
+        audio = _standalone_oneshot(rel_from_patches)
+        _ONESHOT_CACHE[rel_from_patches] = audio
+        return audio
     try:
         audio, _ = read_fl_audio(p)
         pk = float(np.max(np.abs(audio)))
@@ -293,7 +557,9 @@ def _get_oneshot(rel_from_patches: str) -> Optional[np.ndarray]:
         _ONESHOT_CACHE[rel_from_patches] = audio
         return audio
     except Exception:
-        return None
+        audio = _standalone_oneshot(rel_from_patches)
+        _ONESHOT_CACHE[rel_from_patches] = audio
+        return audio
 
 
 def _resolve_profile(tr: TrackSpec) -> Dict:
@@ -542,4 +808,5 @@ def render_cue_to_audio(cue: CueSpec, out_dir: Path, tail_sec: float = 4.2) -> D
     if r.returncode != 0:
         raise RuntimeError(f"FFmpeg MP3 encode failed: {r.stderr[:400]}")
 
-    return {"raw_wav": raw_wav, "raw_mp3": raw_mp3, "engine": "organic_multisample"}
+    engine_name = "organic_multisample" if has_fl_samples() else "organic_standalone"
+    return {"raw_wav": raw_wav, "raw_mp3": raw_mp3, "engine": engine_name}
